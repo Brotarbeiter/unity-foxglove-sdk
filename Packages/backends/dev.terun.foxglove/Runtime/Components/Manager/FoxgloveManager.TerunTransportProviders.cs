@@ -2,11 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // Module: Runtime/Components/Manager
-// Purpose: Manager-local neutral Terun transport selection and session capture.
+// Purpose: Manager-local neutral Terun transport selection and session capture delegated to TerunTransportSessionController.
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Terun.Core;
 using Terun.Foxglove.IO;
 using UnityEngine;
@@ -25,21 +24,18 @@ namespace Terun.Foxglove.Unity
         private string _terunSubscribeTransportId =
             FoxgloveWebSocketTransport.Id;
 
-        private readonly TerunTransportProviderRegistry
-            _terunTransportProviderRegistry =
-                new TerunTransportProviderRegistry();
+        private readonly TerunTransportSessionController
+            _terunSessionController = CreateTerunSessionController();
 
         private BuiltInFoxgloveTransportProvider _builtInFoxgloveTransportProvider;
-        private TerunTransportSessionSnapshot _activeTerunTransportSession;
-        private TerunTransportSessionCaptureError?
-            _lastTerunTransportSessionCaptureError;
-        private readonly TerunTransportCoordinator _terunTransportCoordinator =
-            new TerunTransportCoordinator();
         private bool _startServerAfterTransportCapture;
+
+        internal TerunTransportSessionController TerunSessionController =>
+            _terunSessionController;
 
         /// <summary>Frozen neutral Provider sessions for the current Manager lifetime.</summary>
         public TerunTransportSessionSnapshot ActiveTerunTransportSession =>
-            _activeTerunTransportSession;
+            _terunSessionController.ActiveTransportSession;
 
         /// <summary>
         /// Current observed Provider states. With no captured session this is
@@ -48,8 +44,7 @@ namespace Terun.Foxglove.Unity
         /// </summary>
         public IReadOnlyList<TerunTransportStatusSnapshot>
             CaptureTerunTransportStatuses()
-            => _activeTerunTransportSession?.CaptureStatuses()
-               ?? Array.Empty<TerunTransportStatusSnapshot>();
+            => _terunSessionController.CaptureStatuses();
 
         public IReadOnlyList<TerunTransportRetirementInfo>
             CaptureRetiredTerunTransportWorkers()
@@ -61,31 +56,17 @@ namespace Terun.Foxglove.Unity
 
         public TerunTransportSessionCaptureError?
             LastTerunTransportSessionCaptureError =>
-                _lastTerunTransportSessionCaptureError;
+                _terunSessionController.LastCaptureError;
 
         /// <summary>Canonical configured publish IDs for the next Manager session.</summary>
-        public IReadOnlyList<TerunTransportId> ConfiguredTerunPublishTransportIds
-        {
-            get
-            {
-                return TerunTransportSelection.TryCreate(
-                    _terunPublishTransportIds ?? Array.Empty<string>(),
-                    subscriptionsEnabled: false,
-                    subscribeTransportId: null,
-                    out var selection,
-                    out _)
-                        ? selection.PublishTransportIds
-                        : Array.Empty<TerunTransportId>();
-            }
-        }
+        public IReadOnlyList<TerunTransportId> ConfiguredTerunPublishTransportIds =>
+            _terunSessionController.ResolvePublishTransportIds(
+                _terunPublishTransportIds ?? Array.Empty<string>());
 
         /// <summary>Configured subscribe ID for the next Manager session.</summary>
         public TerunTransportId ConfiguredTerunSubscribeTransportId =>
-            TerunTransportId.TryCreate(
-                _terunSubscribeTransportId,
-                out var configured)
-                    ? configured
-                    : default;
+            _terunSessionController.ResolveSubscribeTransportId(
+                _terunSubscribeTransportId ?? string.Empty);
 
         /// <summary>
         /// Register one same-GameObject Provider. Duplicate instances claiming
@@ -101,13 +82,13 @@ namespace Terun.Foxglove.Unity
                     "Terun transport Providers must register with the Manager on the same GameObject.");
             }
 
-            return _terunTransportProviderRegistry.Register(provider);
+            return _terunSessionController.RegisterProvider(provider);
         }
 
         /// <summary>Idempotently remove one Provider from next-session selection.</summary>
         public bool UnregisterTerunTransportProvider(
             ITerunTransportProvider provider)
-            => _terunTransportProviderRegistry.Unregister(provider);
+            => _terunSessionController.UnregisterProvider(provider);
 
         /// <summary>
         /// Replaces the next-session neutral selection. Active snapshots are
@@ -133,101 +114,27 @@ namespace Terun.Foxglove.Unity
 
         internal bool BeginTerunTransportSessionIfNeeded()
         {
-            if (_activeTerunTransportSession != null)
+            if (_terunSessionController.ActiveTransportSession != null)
                 return true;
 
             EnsureBuiltInFoxgloveProviderRegistered();
             RegisterSameObjectTransportProviders();
 
-            var generation = Math.Max(
-                _terunPublishSessionState.Current.SessionGeneration,
-                _terunSubscriptionSessionState.Current.SessionGeneration);
-            if (generation == ulong.MaxValue)
-                throw new InvalidOperationException(
-                    "Terun transport session generation is exhausted.");
-
-            if (!TryCreateCapturedTransportSelection(
-                    out var selection,
-                    out var selectionReason))
-            {
-                var configuredText = _enableTerunInbound
-                    ? _terunSubscribeTransportId
-                    : (_terunPublishTransportIds ?? Array.Empty<string>())
-                        .FirstOrDefault();
-                TerunTransportId.TryCreate(
-                    configuredText,
-                    out var configuredId);
-                return ReportTerunTransportSessionCaptureFailure(
-                    new TerunTransportSessionCaptureError(
-                        TerunTransportSessionCaptureFailure.Missing,
-                        configuredId,
-                        "Configured transport selection is invalid: "
-                        + selectionReason));
-            }
-
-            var inherited = ConfiguredTerunPublishTransportIds;
-            if (!_terunTransportProviderRegistry.TryCaptureSession(
-                    selection,
-                    generation + 1UL,
-                    out _activeTerunTransportSession,
-                    out var failure))
-            {
-                return ReportTerunTransportSessionCaptureFailure(
-                    failure);
-            }
-
-            _lastTerunTransportSessionCaptureError = null;
-            TerunProviderDiagnostics.BeginGeneration(
-                _activeTerunTransportSession.Generation);
-            _terunTransportCoordinator.SetSession(_activeTerunTransportSession, inherited);
-            return true;
+            var loaded = TerunLoadedSceneContractProbe.CaptureLoadedScenes();
+            return _terunSessionController.BeginTransportSessionIfNeeded(
+                _terunPublishTransportIds ?? Array.Empty<string>(),
+                _enableTerunInbound,
+                _terunSubscribeTransportId ?? string.Empty,
+                loaded.ExplicitPublishTransportIds);
         }
 
         internal void EndTerunTransportSession()
-        {
-            var snapshot = _activeTerunTransportSession;
-            _activeTerunTransportSession = null;
-            _terunTransportCoordinator.ClearSession();
-            snapshot?.Dispose();
-        }
+            => _terunSessionController.EndTransportSession();
 
         internal TerunTransportPublishResult PublishTerunTransport(
             string providerId,
             in TerunTransportPublishRoute route)
-        {
-            TerunTransportId id;
-            try
-            {
-                id = new TerunTransportId(providerId);
-            }
-            catch (ArgumentException ex)
-            {
-                return TerunTransportPublishResult.Rejected(ex.Message);
-            }
-
-            var snapshot = _activeTerunTransportSession;
-            if (snapshot == null
-                || !snapshot.TryGetPublishTransport(id, out var session))
-            {
-                return TerunTransportPublishResult.Unavailable(
-                    "The selected Provider is not present in the frozen transport session.");
-            }
-
-            try
-            {
-                return session.Publish(in route);
-            }
-            catch (Exception ex)
-            {
-                TerunProviderDiagnostics.Record(
-                    session.Id.Value,
-                    "Publish",
-                    ex,
-                    session.Generation,
-                    route.Topic);
-                return TerunTransportPublishResult.Failed(ex.Message);
-            }
-        }
+            => _terunSessionController.PublishTransport(providerId, in route);
 
         /// <summary>
         /// Maps and publishes one ordinary publisher value through a selected,
@@ -236,84 +143,18 @@ namespace Terun.Foxglove.Unity
         public TerunTransportPublishResult PublishOrdinaryTransport(
             string providerId,
             in TerunOrdinaryPayloadRequest request)
-        {
-            if (SuppressLivePublishersForReplay)
-                return TerunTransportPublishResult.Unavailable("Live publishing is disabled during replay.");
-            TerunTransportId id;
-            try
-            {
-                id = new TerunTransportId(providerId);
-            }
-            catch (ArgumentException exception)
-            {
-                return TerunTransportPublishResult.Rejected(exception.Message);
-            }
-
-            var snapshot = _activeTerunTransportSession;
-            if (snapshot == null
-                || !snapshot.TryGetPublishTransport(id, out var session))
-            {
-                return TerunTransportPublishResult.Unavailable(
-                    "The selected Provider is not present in the frozen transport session.");
-            }
-            if (!(session is ITerunOrdinaryPayloadMapper mapper))
-            {
-                return TerunTransportPublishResult.Rejected(
-                    "The selected Provider does not map ordinary publisher payloads.");
-            }
-
-            try
-            {
-                if (mapper is ITerunOrdinaryValueSession typed
-                    && typed.TryPublishOrdinaryValue(in request, out var result))
-                    return result;
-                if (!mapper.TryMap(in request, out var contribution, out var reason))
-                {
-                    return TerunTransportPublishResult.Rejected(reason);
-                }
-
-                var route = new TerunTransportPublishRoute(
-                    request.StablePublisherId,
-                    request.Topic,
-                    contribution.LogicalSchemaName,
-                    contribution.Payload,
-                    request.LogTimeNs,
-                    request.Sequence,
-                    request.DeliveryPolicy,
-                    contribution.MessageEncoding,
-                    contribution.SchemaEncoding);
-                return session.Publish(in route);
-            }
-            catch (Exception exception)
-            {
-                TerunProviderDiagnostics.Record(
-                    session.Id.Value,
-                    "PublishOrdinary",
-                    exception,
-                    session.Generation,
-                    request.Topic);
-                return TerunTransportPublishResult.Failed(exception.Message);
-            }
-        }
+            => _terunSessionController.PublishOrdinary(
+                providerId,
+                in request,
+                SuppressLivePublishersForReplay);
 
         /// <summary>
         /// True when the frozen session holds an ordinary-payload Provider
         /// mapper selected by the same inherited IDs that ordinary fan-out uses.
         /// </summary>
-        public bool HasOrdinaryTransportDemand
-        {
-            get
-            {
-                var sessions = _activeTerunTransportSession?.PublishTransports;
-                if (sessions == null || SuppressLivePublishersForReplay)
-                    return false;
-                for (var index = 0; index < sessions.Count; index++)
-                    if (sessions[index] is ITerunOrdinaryPayloadMapper
-                        && _terunTransportCoordinator.SelectsOrdinary(sessions[index].Id))
-                        return true;
-                return false;
-            }
-        }
+        public bool HasOrdinaryTransportDemand =>
+            _terunSessionController.HasOrdinaryTransportDemand(
+                SuppressLivePublishersForReplay);
 
         /// <summary>
         /// Fan out one captured ordinary value to every selected Provider
@@ -322,9 +163,9 @@ namespace Terun.Foxglove.Unity
         /// </summary>
         public TerunOrdinaryTransportFanoutResult PublishOrdinaryTransports(
             in TerunOrdinaryPayloadRequest request)
-        {
-            return SuppressLivePublishersForReplay ? default : _terunTransportCoordinator.PublishOrdinary(in request);
-        }
+            => _terunSessionController.PublishOrdinaryTransports(
+                in request,
+                SuppressLivePublishersForReplay);
 
         /// <summary>
         /// Fan out one captured generated topic to each selected Provider
@@ -339,43 +180,22 @@ namespace Terun.Foxglove.Unity
                 ulong logTimeNs,
                 string suppressedTransportId = "",
                 ulong suppressedGeneration = 0)
-        {
-            if (SuppressLivePublishersForReplay)
-                return default;
-            return _terunTransportCoordinator.PublishGenerated(
+            => _terunSessionController.PublishGeneratedTransports(
                 source,
                 topicIndex,
                 topic,
                 explicitTransportIds,
                 logTimeNs,
+                SuppressLivePublishersForReplay,
                 suppressedTransportId,
                 suppressedGeneration);
-        }
 
         internal bool IsActiveTerunPublishTransport(
             string transportId,
             ulong generation)
-        {
-            if (generation == 0
-                || string.IsNullOrWhiteSpace(transportId))
-            {
-                return false;
-            }
-            TerunTransportId id;
-            try
-            {
-                id = new TerunTransportId(transportId);
-            }
-            catch (ArgumentException)
-            {
-                return false;
-            }
-            return _activeTerunTransportSession != null
-                   && _activeTerunTransportSession.TryGetPublishTransport(
-                       id,
-                       out var session)
-                   && session.Generation == generation;
-        }
+            => _terunSessionController.IsActivePublishTransport(
+                transportId,
+                generation);
 
         /// <summary>Resolve one schema from a frozen Provider session.</summary>
         public bool TryResolveTransportSchema(
@@ -383,59 +203,11 @@ namespace Terun.Foxglove.Unity
             in TerunTransportSchemaRequest request,
             out TerunTransportSchemaContribution contribution,
             out string reason)
-        {
-            contribution = default;
-            reason = string.Empty;
-            TerunTransportId id;
-            try
-            {
-                id = new TerunTransportId(providerId);
-            }
-            catch (ArgumentException exception)
-            {
-                reason = exception.Message;
-                return false;
-            }
-
-            var snapshot = _activeTerunTransportSession;
-            if (snapshot == null
-                || !snapshot.TryGetPublishTransport(id, out var session))
-            {
-                reason =
-                    "The selected Provider is not present in the frozen transport session.";
-                return false;
-            }
-            if (!(session is ITerunTransportSchemaContributor contributor))
-            {
-                reason = "The selected Provider does not contribute schemas.";
-                return false;
-            }
-            try
-            {
-                if (!contributor.TryResolveSchema(
-                        in request,
-                        out contribution,
-                        out reason))
-                {
-                    contribution = default;
-                    return false;
-                }
-                if (string.IsNullOrWhiteSpace(contribution.StableSchemaId))
-                {
-                    contribution = default;
-                    reason =
-                        "Provider returned an invalid schema contribution without a stable schema ID.";
-                    return false;
-                }
-                return true;
-            }
-            catch (Exception exception)
-            {
-                contribution = default;
-                reason = exception.Message;
-                return false;
-            }
-        }
+            => _terunSessionController.TryResolveTransportSchema(
+                providerId,
+                in request,
+                out contribution,
+                out reason);
 
         /// <summary>
         /// Builds one immutable-by-convention decode-options snapshot. Caller
@@ -457,7 +229,7 @@ namespace Terun.Foxglove.Unity
                 snapshot.DecoderFactories,
                 stableIds);
 
-            var sessions = _activeTerunTransportSession?.AllTransports;
+            var sessions = ActiveTerunTransportSession?.AllTransports;
             if (sessions == null)
                 return snapshot;
             for (var index = 0; index < sessions.Count; index++)
@@ -506,63 +278,25 @@ namespace Terun.Foxglove.Unity
             }
         }
 
-        private bool TryCreateCapturedTransportSelection(
-            out TerunTransportSelection selection,
-            out string reason)
-        {
-            var configured = _terunPublishTransportIds
-                             ?? Array.Empty<string>();
-            var publishIds = new HashSet<string>(
-                configured,
-                StringComparer.Ordinal);
-            var loaded =
-                TerunLoadedSceneContractProbe.CaptureLoadedScenes();
-            foreach (var id in loaded.ExplicitPublishTransportIds)
-                publishIds.Add(id);
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void RegisterDefaultFoxgloveTransportBeforeSceneLoad()
+            => FoxgloveWebSocketTransport.RegisterDefault();
 
-            var publish = new string[publishIds.Count];
-            publishIds.CopyTo(publish);
-            Array.Sort(publish, StringComparer.Ordinal);
-            return TerunTransportSelection.TryCreate(
-                publish,
-                _enableTerunInbound,
-                _enableTerunInbound
-                    ? _terunSubscribeTransportId
-                    : null,
-                out selection,
-                out reason);
-        }
-
-        private bool ReportTerunTransportSessionCaptureFailure(
-            TerunTransportSessionCaptureError failure)
+        private static TerunTransportSessionController CreateTerunSessionController()
         {
-            var shouldReport =
-                !_lastTerunTransportSessionCaptureError.HasValue
-                || _lastTerunTransportSessionCaptureError.Value.Code
-                    != failure.Code
-                || _lastTerunTransportSessionCaptureError.Value.TransportId
-                    != failure.TransportId
-                || !string.Equals(
-                    _lastTerunTransportSessionCaptureError.Value.Reason,
-                    failure.Reason,
-                    StringComparison.Ordinal);
-            _lastTerunTransportSessionCaptureError = failure;
-            if (shouldReport)
-            {
-                Debug.LogWarning(
-                    "[Terun] Transport session capture failed closed for '"
-                    + (failure.TransportId.Value ?? "<unconfigured>")
-                    + "': "
-                    + failure.Reason);
-            }
-            return false;
+            FoxgloveWebSocketTransport.RegisterDefault();
+            return new TerunTransportSessionController(
+                TerunDefaultTransportRegistry.Shared,
+                Debug.LogWarning,
+                Debug.LogException);
         }
 
         private void EnsureBuiltInFoxgloveProviderRegistered()
         {
+            FoxgloveWebSocketTransport.RegisterDefault();
             _builtInFoxgloveTransportProvider ??=
                 new BuiltInFoxgloveTransportProvider(this);
-            _terunTransportProviderRegistry.Register(
+            _terunSessionController.RegisterProvider(
                 _builtInFoxgloveTransportProvider);
         }
 

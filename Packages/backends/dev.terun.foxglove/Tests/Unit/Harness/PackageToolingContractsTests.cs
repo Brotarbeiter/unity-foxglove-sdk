@@ -166,9 +166,9 @@ namespace Unity.FoxgloveSDK.UnitTests.Harness
                          && string.Equals(c.WhenTrue.ToString(), "1UL", StringComparison.Ordinal));
             }
 
-            var subSessionRoots = RoslynNegativeContractAssert.ParseRepositoryFileAcrossProfiles(
-                CoreRoot_S03 + "/Runtime/Components/Manager/FoxgloveManager.TerunSubscriptionSession.cs");
+            var subSessionRoots = RoslynNegativeContractAssert.ParseRepositoryFileAcrossProfiles(CoreRoot_S03 + "/Runtime/Components/Manager/FoxgloveManager.TerunSubscriptionSession.cs");
             R3CwmAssertNoDirectSubscriptionSessionEventInvocation(subSessionRoots);
+            R3CwmAssertNoDirectSubscriptionSessionEventInvocation(RoslynNegativeContractAssert.ParseRepositoryFileAcrossProfiles(CoreRoot_S03 + "/Runtime/Components/Terun/Transport/TerunTransportSessionController.cs"));
             RoslynNegativeContractAssert.AssertNoIdentifierDeclarationOrReference(subSessionRoots, "SerializeField");
             R3CwmAssertNoTokenOrLiteral(subSessionRoots, "SerializeField", StringComparison.Ordinal);
 

@@ -166,8 +166,9 @@ namespace UnityEngine.SceneManagement
 
 namespace Terun.Foxglove.Unity
 {
-    public sealed class FoxgloveManager
+    public sealed class FoxgloveManager : ITerunHost
     {
+        internal TerunTransportSessionController TerunSessionController { get; set; }
         public bool IsRunning { get; set; }
         public bool SuppressLivePublishersForReplay { get; set; }
         public ulong NowNs { get; set; }

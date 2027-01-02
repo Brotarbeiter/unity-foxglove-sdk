@@ -45,6 +45,9 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                 publishTransportIds: Array.Empty<string>(),
                 subscribeTransportId: null));
 
+            var defaults = new TerunDefaultTransportRegistry();
+            FoxgloveWebSocketTransport.RegisterDefault(defaults);
+
             var inherited = new TerunTransportSelection(
                 new[]
                 {
@@ -64,7 +67,8 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                 .Resolve(
                     inherited,
                     TerunEncoding.MessagePack,
-                    TerunEncoding.Protobuf);
+                    TerunEncoding.Protobuf,
+                    defaults);
             var second = new TerunTransportDeclaration(
                     TerunFlow.PublishAndSubscribe,
                     publishTransportIds: new[]
@@ -76,12 +80,95 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                 .Resolve(
                     inherited,
                     TerunEncoding.MessagePack,
-                    TerunEncoding.Protobuf);
+                    TerunEncoding.Protobuf,
+                    defaults);
 
             Assert.Equal(TerunEncoding.MessagePack, first.PublishEncoding);
             Assert.Equal(TerunEncoding.Protobuf, first.SubscribeEncoding);
             Assert.Equal(first.DeterministicHash, second.DeterministicHash);
             Assert.Equal(first.DeterministicKey, second.DeterministicKey);
+
+            var emptyDefaults = new TerunDefaultTransportRegistry();
+            var unresolvedEncoding = new TerunTransportDeclaration(
+                    TerunFlow.Publish,
+                    publishTransportIds: new[] { FoxgloveWebSocketTransport.Id },
+                    subscribeTransportId: null)
+                .Resolve(
+                    inherited,
+                    TerunEncoding.MessagePack,
+                    TerunEncoding.Protobuf,
+                    emptyDefaults);
+            Assert.Equal((TerunEncoding)0, unresolvedEncoding.PublishEncoding);
+
+            Assert.Throws<InvalidOperationException>(() => new TerunTransportDeclaration(
+                    TerunFlow.Publish,
+                    publishTransportIds: new[] { FoxgloveWebSocketTransport.Id },
+                    subscribeTransportId: null,
+                    encoding: TerunEncoding.JSON)
+                .Resolve(
+                    inherited,
+                    TerunEncoding.MessagePack,
+                    TerunEncoding.Protobuf,
+                    emptyDefaults));
+
+            // Explicit encoding overrides profile defaults when an encoding-capable transport is selected.
+            var explicitOverride = new TerunTransportDeclaration(
+                    TerunFlow.PublishAndSubscribe,
+                    publishTransportIds: null,
+                    subscribeTransportId: null,
+                    encoding: TerunEncoding.JSON)
+                .Resolve(
+                    inherited,
+                    TerunEncoding.MessagePack,
+                    TerunEncoding.Protobuf,
+                    defaults);
+            Assert.Equal(TerunEncoding.JSON, explicitOverride.PublishEncoding);
+            Assert.Equal(TerunEncoding.JSON, explicitOverride.SubscribeEncoding);
+            Assert.Equal(inherited.PublishTransportIds, explicitOverride.PublishTransportIds);
+            Assert.Equal(inherited.SubscribeTransportId, explicitOverride.SubscribeTransportId);
+
+            // Asymmetric directions: publish uses encoding-capable transport, subscribe uses non-encoding transport.
+            var asymmetricInherited = new TerunTransportSelection(
+                new[] { FoxgloveWebSocketTransport.Id },
+                subscriptionsEnabled: true,
+                subscribeTransportId: "unity2foxglove.zeta");
+            var asymmetric = new TerunTransportDeclaration(
+                    TerunFlow.PublishAndSubscribe,
+                    publishTransportIds: null,
+                    subscribeTransportId: null)
+                .Resolve(
+                    asymmetricInherited,
+                    TerunEncoding.MessagePack,
+                    TerunEncoding.Protobuf,
+                    defaults);
+            Assert.Equal(TerunEncoding.MessagePack, asymmetric.PublishEncoding);
+            Assert.Equal((TerunEncoding)0, asymmetric.SubscribeEncoding);
+
+            // Disabled inherited subscriptions without explicit subscribe ID fail closed.
+            var disabledSub = new TerunTransportSelection(
+                new[] { FoxgloveWebSocketTransport.Id },
+                subscriptionsEnabled: false,
+                subscribeTransportId: null);
+            Assert.Throws<InvalidOperationException>(() => new TerunTransportDeclaration(
+                    TerunFlow.Subscribe,
+                    publishTransportIds: null,
+                    subscribeTransportId: null)
+                .Resolve(disabledSub, TerunEncoding.Protobuf, TerunEncoding.Protobuf, defaults));
+
+            // Constructor & argument validation.
+            Assert.Throws<ArgumentOutOfRangeException>(() => new TerunTransportDeclaration(
+                (TerunFlow)999,
+                publishTransportIds: null,
+                subscribeTransportId: null));
+            Assert.Throws<ArgumentException>(() => new TerunTransportDeclaration(
+                TerunFlow.Publish,
+                publishTransportIds: new[] { "unity2foxglove.dup", "unity2foxglove.dup" },
+                subscribeTransportId: null));
+            Assert.Throws<ArgumentNullException>(() => new TerunTransportDeclaration(
+                TerunFlow.Publish,
+                publishTransportIds: null,
+                subscribeTransportId: null)
+                .Resolve(null, TerunEncoding.Protobuf, TerunEncoding.Protobuf, defaults));
         }
 
         [Fact]

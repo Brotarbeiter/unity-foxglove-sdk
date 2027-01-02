@@ -236,9 +236,9 @@ namespace Unity.FoxgloveSDK.UnitTests.Manager
                     && ea.ArgumentList.Arguments[0].Expression.ToString() == "key"
                     && a.Right.ToString() == "id");
 
-            var managerProviders = ParseCSharp("Packages/backends/dev.terun.foxglove/Runtime/Components/Manager/FoxgloveManager.TerunTransportProviders.cs");
-            var managerPublishOrdinary = GetMethod(managerProviders, "PublishOrdinaryTransport");
-            Assert.Contains(managerPublishOrdinary.DescendantNodes().OfType<ObjectCreationExpressionSyntax>(),
+            var sessionController = ParseCSharp("Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportSessionController.cs");
+            var controllerPublishOrdinary = GetMethod(sessionController, "PublishOrdinary");
+            Assert.Contains(controllerPublishOrdinary.DescendantNodes().OfType<ObjectCreationExpressionSyntax>(),
                 oc => oc.Type.ToString() == "TerunTransportPublishRoute"
                     && oc.ArgumentList != null
                     && oc.ArgumentList.Arguments.Any(a => a.Expression.ToString() == "contribution.MessageEncoding")

@@ -2,12 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // Module: Runtime/Components/Terun
-// Purpose: Provider-neutral runtime scheduler for generated Terun sources.
+// Purpose: Static source registration and explicit trigger facade over TerunPublishLoop.
 
 using System;
-using System.Collections.Generic;
 using Terun.Foxglove.Unity;
-using Terun.Foxglove.Util;
 using UnityEngine;
 
 namespace Terun.Core.Unity
@@ -54,21 +52,15 @@ namespace Terun.Core.Unity
             if (source == null)
                 return false;
             var instance = EnsureInstance();
-            if (instance._iterating)
-            {
-                instance.QueueAdd(source);
-                instance._deferredTriggers.Add(
-                    new DeferredTrigger(source, topicIndex));
-                return false;
-            }
-
-            instance.ApplyDeferred();
-            if (!instance._sources.ContainsKey(source))
-                instance.AddSourceNow(source);
-            return instance.TryPublish(
+            var fallbackNowNs = checked(
+                (ulong)Math.Max(
+                    0d,
+                    Time.realtimeSinceStartupAsDouble * 1_000_000_000d));
+            return instance._publishLoop.Trigger(
+                instance.ActiveHost,
                 source,
                 topicIndex,
-                explicitTrigger: true);
+                fallbackNowNs);
         }
 
         public static bool TryGetTopicBus(
@@ -86,6 +78,5 @@ namespace Terun.Core.Unity
             router = instance != null ? instance.TopicSinkRouter : null;
             return router != null;
         }
-
     }
 }

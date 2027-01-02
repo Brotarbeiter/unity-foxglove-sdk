@@ -260,7 +260,9 @@ namespace Unity.FoxgloveSDK.UnitTests.Sensors
             RoslynNegativeContractAssert.AssertNoInvocation(triggerMethods, "StartServer");
             RoslynNegativeContractAssert.AssertNoInvocation(triggerMethods, "Start");
 
-            var scheduledMethods = logHubRoots
+            var publishLoopRoots = R5LtcParseWithPartials(
+                CoreRoot_S16 + "/Runtime/Components/Terun/TerunPublishLoop.cs");
+            var scheduledMethods = publishLoopRoots
                 .SelectMany(r => RoslynNegativeContractAssert.FindMethodsByName(r, "TryPublishScheduled"))
                 .ToArray();
             Assert.NotEmpty(scheduledMethods);
@@ -388,16 +390,16 @@ namespace Unity.FoxgloveSDK.UnitTests.Sensors
                 "Packages/backends/dev.terun.foxglove/Runtime/Components/Manager/FoxgloveManager.cs");
             B4B2AssertNoSymbolOrLiteralContaining(managerRoots, "Ros2Bridge", StringComparison.Ordinal);
 
-            var managerProviderRoots = B4B2ParseSingleAcrossProfiles(
-                "Packages/backends/dev.terun.foxglove/Runtime/Components/Manager/FoxgloveManager.TerunTransportProviders.cs");
-            var demandProps = managerProviderRoots
-                .SelectMany(r => r.DescendantNodes().OfType<PropertyDeclarationSyntax>())
-                .Where(p => string.Equals(p.Identifier.ValueText, "HasOrdinaryTransportDemand", StringComparison.Ordinal))
+            var controllerRoots = B4B2ParseSingleAcrossProfiles(
+                "Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportSessionController.cs");
+            var demandMethods = controllerRoots
+                .SelectMany(r => r.DescendantNodes().OfType<MethodDeclarationSyntax>())
+                .Where(m => string.Equals(m.Identifier.ValueText, "HasOrdinaryTransportDemand", StringComparison.Ordinal))
                 .ToArray();
-            Assert.NotEmpty(demandProps);
-            foreach (var prop in demandProps)
+            Assert.NotEmpty(demandMethods);
+            foreach (var method in demandMethods)
             {
-                var idents = prop.DescendantTokens()
+                var idents = method.DescendantTokens()
                     .Where(t => t.IsKind(SyntaxKind.IdentifierToken))
                     .Select(t => t.ValueText)
                     .ToArray();

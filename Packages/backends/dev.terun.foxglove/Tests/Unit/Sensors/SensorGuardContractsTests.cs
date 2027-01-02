@@ -29,13 +29,14 @@ namespace Unity.FoxgloveSDK.UnitTests.Sensors
         public void ManagerBridgeProviderAndInspectorContracts()
         {
             var managerProvidersRoot = ParseP3DCSharp("Packages/backends/dev.terun.foxglove/Runtime/Components/Manager/FoxgloveManager.TerunTransportProviders.cs");
+            var sessionControllerRoot = ParseP3DCSharp("Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportSessionController.cs");
             var pubBaseRoot = ParseP3DCSharp("Packages/backends/dev.terun.foxglove/Runtime/Components/Publishing/FoxglovePublisherBase.cs");
             Assert.Contains(pubBaseRoot.DescendantNodes().OfType<MethodDeclarationSyntax>(), m => m.Identifier.ValueText == "ShouldPrepareOrdinaryTransportPayload");
             Assert.Contains(pubBaseRoot.DescendantNodes().OfType<MethodDeclarationSyntax>(), m => m.Identifier.ValueText == "PublishOrdinaryTransport");
             Assert.Contains(managerProvidersRoot.DescendantNodes().OfType<PropertyDeclarationSyntax>(), p => p.Identifier.ValueText == "HasOrdinaryTransportDemand");
             Assert.Contains(managerProvidersRoot.DescendantNodes().OfType<MethodDeclarationSyntax>(), m => m.Identifier.ValueText == "PublishOrdinaryTransports");
             var routeCreation = Assert.Single(
-                managerProvidersRoot.DescendantNodes().OfType<ObjectCreationExpressionSyntax>(),
+                sessionControllerRoot.DescendantNodes().OfType<ObjectCreationExpressionSyntax>(),
                 oc => oc.Type.ToString() == "TerunTransportPublishRoute");
             var routeArgs = routeCreation.ArgumentList.Arguments.Select(a => a.Expression.ToString()).ToArray();
             Assert.Contains("request.DeliveryPolicy", routeArgs);
@@ -132,11 +133,12 @@ namespace Unity.FoxgloveSDK.UnitTests.Sensors
             Assert.Contains(providerClass.DescendantNodes().OfType<MethodDeclarationSyntax>(), m => m.Identifier.ValueText == "TryMap");
 
             var managerProvidersRoot = ParseP3DCSharp("Packages/backends/dev.terun.foxglove/Runtime/Components/Manager/FoxgloveManager.TerunTransportProviders.cs");
+            var sessionControllerRoot = ParseP3DCSharp("Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportSessionController.cs");
             Assert.Contains(managerProvidersRoot.DescendantNodes().OfType<MethodDeclarationSyntax>(), m => m.Identifier.ValueText == "PublishOrdinaryTransport");
-            var demandProp = Assert.Single(managerProvidersRoot.DescendantNodes().OfType<PropertyDeclarationSyntax>(), p => p.Identifier.ValueText == "HasOrdinaryTransportDemand");
-            Assert.Contains(demandProp.DescendantNodes().OfType<IdentifierNameSyntax>(), id => id.Identifier.ValueText == "_activeTerunTransportSession");
-            Assert.Contains(demandProp.DescendantNodes().OfType<BinaryExpressionSyntax>(), b => b.IsKind(SyntaxKind.IsExpression) && b.Right.ToString() == "ITerunOrdinaryPayloadMapper");
-            Assert.DoesNotContain(demandProp.DescendantNodes().OfType<IdentifierNameSyntax>(), id => id.Identifier.ValueText == "IsRunning");
+            var demandMethod = Assert.Single(sessionControllerRoot.DescendantNodes().OfType<MethodDeclarationSyntax>(), m => m.Identifier.ValueText == "HasOrdinaryTransportDemand");
+            Assert.Contains(demandMethod.DescendantNodes().OfType<IdentifierNameSyntax>(), id => id.Identifier.ValueText == "_activeTransportSession");
+            Assert.Contains(demandMethod.DescendantNodes().OfType<BinaryExpressionSyntax>(), b => b.IsKind(SyntaxKind.IsExpression) && b.Right.ToString() == "ITerunOrdinaryPayloadMapper");
+            Assert.DoesNotContain(demandMethod.DescendantNodes().OfType<IdentifierNameSyntax>(), id => id.Identifier.ValueText == "IsRunning");
 
             var pubBaseRoot = ParseP3DCSharp("Packages/backends/dev.terun.foxglove/Runtime/Components/Publishing/FoxglovePublisherBase.cs");
             var pubOrdinary = Assert.Single(pubBaseRoot.DescendantNodes().OfType<MethodDeclarationSyntax>(), m => m.Identifier.ValueText == "PublishOrdinaryTransport");

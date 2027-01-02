@@ -179,7 +179,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="../../Runtime/Components/Manager/TerunTransportCoordinator.cs" Link="Runtime/Components/Manager/TerunTransportCoordinator.cs" />
     <Compile Include="../../Runtime/Components/Utilities/CoordinateConverter.cs" Link="Runtime/Components/Utilities/CoordinateConverter.cs" />
   </ItemGroup>
 

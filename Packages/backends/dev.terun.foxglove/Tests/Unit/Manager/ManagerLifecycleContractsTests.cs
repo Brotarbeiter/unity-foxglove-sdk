@@ -394,12 +394,12 @@ namespace Unity.FoxgloveSDK.UnitTests.Manager
                     && i.ArgumentList.Arguments.Count == 1
                     && i.ArgumentList.Arguments[0].Expression.ToString() == "MessageEncoding");
 
-            var mgrProviders = P45McParse(
-                "Packages/backends/dev.terun.foxglove/Runtime/Components/Manager/FoxgloveManager.TerunTransportProviders.cs");
-            var demandProp = mgrProviders.DescendantNodes().OfType<PropertyDeclarationSyntax>()
-                .Single(p => p.Identifier.ValueText == "HasOrdinaryTransportDemand");
+            var controllerRoot = P45McParse(
+                "Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportSessionController.cs");
+            var demandMethod = controllerRoot.DescendantNodes().OfType<MethodDeclarationSyntax>()
+                .Single(m => m.Identifier.ValueText == "HasOrdinaryTransportDemand");
             Assert.DoesNotContain(
-                demandProp.DescendantNodes().OfType<IdentifierNameSyntax>(),
+                demandMethod.DescendantNodes().OfType<IdentifierNameSyntax>(),
                 id => id.Identifier.ValueText == "IsRunning");
 
             var mgrMain = P45McParse("Packages/backends/dev.terun.foxglove/Runtime/Components/Manager/FoxgloveManager.cs");

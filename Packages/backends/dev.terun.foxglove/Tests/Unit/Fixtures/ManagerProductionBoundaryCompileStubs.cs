@@ -217,6 +217,7 @@ namespace Terun.Foxglove.Unity
     public partial class FoxgloveManager : MonoBehaviour
     {
         private readonly BoundaryRuntime _runtime = new BoundaryRuntime();
+        private readonly TerunTransportSessionController _terunSessionController = new TerunTransportSessionController();
         private UnityReplayCursorEndpoint _replayCursorEndpoint;
         private readonly ReplayRuntimeState _replayState = new ReplayRuntimeState();
         private bool _enableReplay;

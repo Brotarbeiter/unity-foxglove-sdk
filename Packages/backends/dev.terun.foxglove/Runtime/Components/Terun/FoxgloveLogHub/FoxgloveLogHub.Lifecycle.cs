@@ -2,24 +2,22 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // Module: Runtime/Components/Terun
-// Purpose: Provider-neutral runtime scheduler for generated Terun sources.
+// Purpose: Unity lifecycle shell delegating Update ticks and teardown to TerunPublishLoop.
 
 using System;
-using System.Collections.Generic;
 using Terun.Foxglove.Unity;
-using Terun.Foxglove.Util;
 using UnityEngine;
 
 namespace Terun.Core.Unity
 {
     public sealed partial class FoxgloveLogHub : MonoBehaviour
     {
-
         [RuntimeInitializeOnLoadMethod(
             RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState()
         {
             _instance = null;
+            TerunDefaultTransportRegistry.Shared.Clear();
             DisposeSessionSinks();
             _topicBus = new TerunTopicBus();
             _sinkRouter = new TerunTopicSinkRouter();
@@ -50,6 +48,7 @@ namespace Terun.Core.Unity
                 if (existing.isActiveAndEnabled)
                 {
                     _instance = existing;
+                    _instance._publishLoop.RebindRouting(_topicBus, _sinkRouter);
                     _instance.DrainPending();
                     return _instance;
                 }
@@ -62,6 +61,7 @@ namespace Terun.Core.Unity
                 HideFlags.HideAndDontSave;
             _instance =
                 gameObject.AddComponent<FoxgloveLogHub>();
+            _instance._publishLoop.RebindRouting(_topicBus, _sinkRouter);
             _instance.DrainPending();
             return _instance;
         }
@@ -73,6 +73,7 @@ namespace Terun.Core.Unity
 
         private void OnEnable()
         {
+            _publishLoop.RebindRouting(_topicBus, _sinkRouter);
             if (_instance == null)
             {
                 _instance = this;
@@ -86,9 +87,9 @@ namespace Terun.Core.Unity
                 _instance = this;
             if (_instance != this)
                 return;
+            _publishLoop.RebindRouting(_topicBus, _sinkRouter);
             ResolveManager();
             DrainPending();
-            ApplyDeferred();
             if (_enableFallbackSceneScan)
             {
                 _scanTimer -= Time.unscaledDeltaTime;
@@ -104,54 +105,22 @@ namespace Terun.Core.Unity
                 }
             }
 
-            _stale.Clear();
-            _iterating = true;
-            try
-            {
-                foreach (var pair in _sources)
-                {
-                    var source = pair.Key;
-                    if (source is MonoBehaviour behaviour)
-                    {
-                        if (behaviour == null)
-                        {
-                            _stale.Add(source);
-                            continue;
-                        }
-
-                        if (!behaviour.isActiveAndEnabled)
-                            continue;
-                    }
-
-                    var state = pair.Value;
-                    for (var index = 0;
-                         index < state.Topics.Length;
-                         index++)
-                    {
-                        if (_instance != this)
-                            break;
-                        TryPublishScheduled(
-                            source,
-                            index,
-                            state.Topics[index],
-                            ref state.Timers[index]);
-                    }
-                }
-            }
-            finally
-            {
-                _iterating = false;
-            }
-
-            foreach (var source in _stale)
-                RemoveSourceNow(source);
-            ApplyDeferred();
+            var realtimeSeconds = Time.realtimeSinceStartupAsDouble;
+            var fallbackNowNs = checked(
+                (ulong)Math.Max(0d, realtimeSeconds * 1_000_000_000d));
+            _publishLoop.Tick(
+                ActiveHost,
+                Time.timeAsDouble,
+                realtimeSeconds,
+                fallbackNowNs,
+                _continueTick);
         }
 
         private void ResolveManager()
         {
             if (_manager != null)
                 return;
+            _manager = null;
             _managerSearchCooldown -= Time.unscaledDeltaTime;
             if (_managerSearchCooldown > 0f)
                 return;
@@ -161,48 +130,39 @@ namespace Terun.Core.Unity
                 FindFirstObjectByType<FoxgloveManager>();
         }
 
-
         private void OnDisable()
         {
             if (_instance != this)
                 return;
             _instance = null;
-            lock (PendingGate)
+            _reattachScratch.Clear();
+            try
             {
-                foreach (var source in _sources.Keys)
+                _publishLoop.DetachAllSources(_reattachScratch);
+                lock (PendingGate)
                 {
-                    if (!_deferredRemoves.Contains(source) && PendingSet.Add(source))
-                        Pending.Add(source);
-                }
-                foreach (var source in _deferredAdds)
-                {
-                    if (PendingSet.Add(source))
-                        Pending.Add(source);
+                    for (var index = 0; index < _reattachScratch.Count; index++)
+                    {
+                        if (_reattachScratch[index] is IFoxgloveLogSource source
+                            && PendingSet.Add(source))
+                        {
+                            Pending.Add(source);
+                        }
+                    }
                 }
             }
-            _deferredAdds.Clear();
-            _deferredTriggers.Clear();
-            foreach (var source in new List<IFoxgloveLogSource>(_sources.Keys))
+            finally
             {
-                if (_iterating && _sources.TryGetValue(source, out var state))
-                    ReleaseSourceContracts(state);
-                QueueRemove(source);
+                _reattachScratch.Clear();
+                _scanTimer = 0f;
             }
-            _scanTimer = 0f;
         }
 
         private void OnDestroy()
         {
-            foreach (var source in
-                     new List<IFoxgloveLogSource>(
-                         _sources.Keys))
-            {
-                RemoveSourceNow(source);
-            }
-
+            _publishLoop.ClearAllSourcesNow();
             if (_instance == this)
                 _instance = null;
         }
-
     }
 }

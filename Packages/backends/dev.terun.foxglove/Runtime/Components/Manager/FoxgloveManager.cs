@@ -8,6 +8,7 @@
 // recording, and MCAP replay.
 
 using System.Collections.Generic;
+using Terun.Core;
 using Terun.Foxglove.Core;
 using Terun.Foxglove.Transport;
 using UnityEngine;
@@ -33,7 +34,7 @@ namespace Terun.Foxglove.Unity
     /// Central Unity MonoBehaviour that owns the Foxglove runtime and bridges transport events into the Unity main thread.
     /// </summary>
     [DisallowMultipleComponent]
-    public partial class FoxgloveManager : MonoBehaviour
+    public partial class FoxgloveManager : MonoBehaviour, ITerunHost
     {
         /// <summary>
         /// First channel identifier assigned by manager-owned manual publishing APIs.
@@ -405,7 +406,7 @@ namespace Terun.Foxglove.Unity
             ManagerTimeSource.CheckSensorDrift(_timeSource, nowNs, _runtime?.PlaybackEnabled == true, _sharedSensorClock);
             SyncTerunSubscriptionSession();
             if (_startServerAfterTransportCapture
-                && _activeTerunTransportSession != null)
+                && ActiveTerunTransportSession != null)
             {
                 StartServer();
             }

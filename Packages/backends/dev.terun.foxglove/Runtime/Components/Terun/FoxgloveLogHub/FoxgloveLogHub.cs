@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // Module: Runtime/Components/Terun
-// Purpose: Provider-neutral runtime scheduler for generated Terun sources.
+// Purpose: Unity MonoBehaviour shell hosting TerunPublishLoop for generated Terun sources.
 
 using System;
 using System.Collections.Generic;
@@ -18,7 +18,6 @@ namespace Terun.Core.Unity
         private const float ManagerSearchIntervalSeconds = 3f;
         private const float ScanIntervalSeconds = 2f;
         private const float MaxScanIntervalSeconds = 30f;
-        private const int MaximumReportedFailures = 256;
 
         private static FoxgloveLogHub _instance;
         private static readonly object PendingGate = new object();
@@ -30,32 +29,36 @@ namespace Terun.Core.Unity
         [SerializeField]
         private bool _enableFallbackSceneScan = true;
 
-        private readonly Dictionary<IFoxgloveLogSource, SourceState>
-            _sources =
-                new Dictionary<IFoxgloveLogSource, SourceState>();
-        private readonly List<IFoxgloveLogSource> _stale =
-            new List<IFoxgloveLogSource>();
-        private readonly List<IFoxgloveLogSource> _deferredAdds =
-            new List<IFoxgloveLogSource>();
-        private readonly List<IFoxgloveLogSource> _deferredRemoves =
-            new List<IFoxgloveLogSource>();
-        private readonly List<DeferredTrigger> _deferredTriggers =
-            new List<DeferredTrigger>();
         private static TerunTopicBus _topicBus = new TerunTopicBus();
         private static TerunTopicSinkRouter _sinkRouter =
             new TerunTopicSinkRouter();
-        private readonly HashSet<string> _reportedFailures =
-            new HashSet<string>(StringComparer.Ordinal);
-        private readonly Queue<string> _reportedFailureOrder =
-            new Queue<string>();
+
+        private readonly TerunPublishLoop _publishLoop;
+        private readonly Func<bool> _continueTick;
+        private readonly List<object> _reattachScratch = new List<object>();
 
         private FoxgloveManager _manager;
-        private bool _iterating;
         private float _managerSearchCooldown;
         private float _scanTimer;
         private float _scanInterval = ScanIntervalSeconds;
 
+        /// <summary>Initializes the Unity hub shell with its engine-independent publish loop.</summary>
+        public FoxgloveLogHub()
+        {
+            _publishLoop = new TerunPublishLoop(
+                _topicBus,
+                _sinkRouter,
+                FoxgloveLogSourceAdapter.Instance,
+                FoxgloveLogPrimaryBackend.Instance,
+                Debug.LogWarning);
+            _continueTick = IsActiveInstance;
+        }
+
         public TerunTopicBus TopicBus => _topicBus;
         public TerunTopicSinkRouter TopicSinkRouter => _sinkRouter;
+        internal TerunPublishLoop PublishLoop => _publishLoop;
+        private ITerunHost ActiveHost => _manager != null ? _manager : null;
+
+        private bool IsActiveInstance() => _instance == this;
     }
 }

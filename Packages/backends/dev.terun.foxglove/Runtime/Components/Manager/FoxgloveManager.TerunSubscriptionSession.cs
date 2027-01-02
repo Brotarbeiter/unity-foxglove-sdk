@@ -2,21 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // Module: Runtime/Components/Manager
-// Purpose: Owns the Terun subscription session independently of server output.
+// Purpose: Owns the Terun subscription session independently of server output via TerunTransportSessionController.
 
 using System;
-using UnityEngine;
 using Terun.Core;
 
 namespace Terun.Foxglove.Unity
 {
     public partial class FoxgloveManager
     {
-        private readonly TerunSubscriptionSessionState _terunSubscriptionSessionState = new();
-
         /// <summary>Current immutable subscription-session snapshot.</summary>
         public TerunSubscriptionSessionPolicy ActiveTerunSubscriptionSessionPolicy =>
-            _terunSubscriptionSessionState.Current;
+            _terunSessionController.ActiveSubscriptionSessionPolicy;
 
         /// <summary>
         /// Raised when subscriptions begin or end. Optional providers can use
@@ -24,60 +21,32 @@ namespace Terun.Foxglove.Unity
         /// Callbacks run on the Unity main thread after the current snapshot has been updated.
         /// Late subscribers must read ActiveTerunSubscriptionSessionPolicy immediately after attaching.
         /// </summary>
-        public event Action<TerunSubscriptionSessionPolicy> TerunSubscriptionSessionChanged;
+        public event Action<TerunSubscriptionSessionPolicy> TerunSubscriptionSessionChanged
+        {
+            add => _terunSessionController.SubscriptionSessionChanged += value;
+            remove => _terunSessionController.SubscriptionSessionChanged -= value;
+        }
 
         internal void BeginTerunSubscriptionSessionIfNeeded()
         {
-            if (!_enableTerunInbound
-                || _terunSubscriptionSessionState.Current.SubscriptionsEnabled)
-            {
-                return;
-            }
-
-            var policy = _terunSubscriptionSessionState.BeginIfNeeded(
+            _terunSessionController.BeginSubscriptionSessionIfNeeded(
+                _enableTerunInbound,
                 DefaultTerunSubscribeTransportId,
                 DefaultTerunSubscriptionEncoding,
                 TerunDeliveryPolicy.ProviderDefault,
                 ConfiguredTerunSubscriptionMaxMessagesPerSecondPerTopic,
                 ConfiguredTerunDefaultSubscribeRateHz,
                 TerunSubscriptionMaxPayloadBytes);
-            NotifyTerunSubscriptionSessionChanged(policy);
         }
 
         internal void EndTerunSubscriptionSession()
         {
-            if (!_terunSubscriptionSessionState.Current.SubscriptionsEnabled)
-                return;
-
-            var policy = _terunSubscriptionSessionState.End();
-            NotifyTerunSubscriptionSessionChanged(policy);
-        }
-
-        private void NotifyTerunSubscriptionSessionChanged(
-            TerunSubscriptionSessionPolicy policy)
-        {
-            var handlers = TerunSubscriptionSessionChanged;
-            if (handlers == null)
-                return;
-
-            foreach (var subscriber in handlers.GetInvocationList())
-            {
-                try
-                {
-                    ((Action<TerunSubscriptionSessionPolicy>)subscriber)(policy);
-                }
-                catch (Exception ex)
-                {
-                    // Notification happens only on begin/end transitions, bounding
-                    // failure logging while allowing later observers to run.
-                    Debug.LogException(ex);
-                }
-            }
+            _terunSessionController.EndSubscriptionSession();
         }
 
         private void SyncTerunSubscriptionSession()
         {
-            if (_activeTerunTransportSession == null
+            if (ActiveTerunTransportSession == null
                 && !BeginTerunTransportSessionIfNeeded())
             {
                 EndTerunSubscriptionSession();

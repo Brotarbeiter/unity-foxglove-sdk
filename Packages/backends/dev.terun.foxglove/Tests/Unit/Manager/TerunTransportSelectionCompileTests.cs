@@ -22,20 +22,18 @@ namespace Unity.FoxgloveSDK.UnitTests.Manager
         public void CaptureFailureSelectionCompilesWithItsOwnImportsAndPreservesSelection()
         {
             var source = CSharpSyntaxTree.ParseText(TestSources.Text(
-                "Packages/backends/dev.terun.foxglove/Runtime/Components/Manager/FoxgloveManager.TerunTransportProviders.cs"))
+                "Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportSessionController.cs"))
                 .GetCompilationUnitRoot();
             var method = source.DescendantNodes().OfType<MethodDeclarationSyntax>()
-                .Single(node => node.Identifier.ValueText == "BeginTerunTransportSessionIfNeeded");
+                .Single(node => node.Identifier.ValueText == "BeginTransportSessionIfNeeded");
             var statement = method.DescendantNodes().OfType<LocalDeclarationStatementSyntax>()
                 .Single(node => node.Declaration.Variables.Any(variable => variable.Identifier.ValueText == "configuredText"));
             // Compile the production statement verbatim with only its file's imports.
-            // Unity namespaces are empty because this expression uses BCL types only.
             var probe = string.Concat(source.Usings.Select(node => node.ToFullString())) + @"
-namespace Terun.Foxglove.IO {}
-namespace UnityEngine {}
+namespace Terun {}
 public static class CaptureSelectionProbe
 {
-    public static string Read(bool _enableTerunInbound, string _terunSubscribeTransportId, string[] _terunPublishTransportIds)
+    public static string Read(bool subscriptionsEnabled, string effectiveSubscribe, string[] effectiveConfigured)
     {
 " + statement.ToFullString() + @"
         return configuredText;
