@@ -7,6 +7,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Terun.Core;
+using Terun.Foxglove;
 using Terun.Foxglove.Editor;
 using Terun.Foxglove.Schemas;
 using Terun.Foxglove.SourceGenerators;
@@ -77,7 +78,7 @@ public sealed partial class TerunAggregationEmitterTests
                 Assert.IsType<InvalidOperationException>(exception);
             }
 
-            TerunSchemaInfoRegistry.GeneratedSchemaRegistrationFailed += OnWarning;
+            FoxgloveGeneratedSchemaRegistry.GeneratedSchemaRegistrationFailed += OnWarning;
             try
             {
                 var manifest = new TerunSchemaManifestInfo(
@@ -128,7 +129,7 @@ public sealed partial class TerunAggregationEmitterTests
                 var registry = new DefaultSchemaRegistry();
 
                 TerunSchemaInfoRegistry.RegisterGenerated(manifest);
-                TerunSchemaInfoRegistry.RegisterGeneratedSchemas(registry);
+                FoxgloveGeneratedSchemaRegistry.RegisterGeneratedSchemas(registry);
 
                 Assert.Equal(1, warnings);
                 Assert.False(registry.TryGetSchema("Demo.BadTelemetry", "jsonschema", out _));
@@ -137,7 +138,7 @@ public sealed partial class TerunAggregationEmitterTests
             }
             finally
             {
-                TerunSchemaInfoRegistry.GeneratedSchemaRegistrationFailed -= OnWarning;
+                FoxgloveGeneratedSchemaRegistry.GeneratedSchemaRegistrationFailed -= OnWarning;
                 TerunSchemaInfoRegistry.ClearForTests();
             }
         }
@@ -375,7 +376,7 @@ namespace Demo
                 var registry = new DefaultSchemaRegistry();
 
                 TerunSchemaInfoRegistry.RegisterGenerated(manifest);
-                TerunSchemaInfoRegistry.RegisterGeneratedSchemas(registry);
+                FoxgloveGeneratedSchemaRegistry.RegisterGeneratedSchemas(registry);
 
                 Assert.True(registry.TryGetSchema("Demo.VehicleTelemetry", "jsonschema", out var entry));
                 Assert.Equal("jsonschema", entry.Encoding);
@@ -385,7 +386,7 @@ namespace Demo
                 Assert.Contains("\"x\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"null\"}]}", entry.Content, StringComparison.Ordinal);
                 Assert.Contains("\"required\":[\"speed\",\"enabled\",\"position\"]", entry.Content, StringComparison.Ordinal);
 
-                TerunSchemaInfoRegistry.RegisterGeneratedSchemas(registry);
+                FoxgloveGeneratedSchemaRegistry.RegisterGeneratedSchemas(registry);
                 Assert.True(registry.TryGetSchema("Demo.VehicleTelemetry", "jsonschema", out var cachedEntry));
                 Assert.Equal(entry.Content, cachedEntry.Content);
             }
@@ -434,7 +435,7 @@ namespace Demo
                 var registry = new DefaultSchemaRegistry();
 
                 TerunSchemaInfoRegistry.RegisterGenerated(manifest);
-                TerunSchemaInfoRegistry.RegisterGeneratedSchemas(registry);
+                FoxgloveGeneratedSchemaRegistry.RegisterGeneratedSchemas(registry);
 
                 Assert.False(registry.TryGetSchema("foxglove.Log", "jsonschema", out _));
             }

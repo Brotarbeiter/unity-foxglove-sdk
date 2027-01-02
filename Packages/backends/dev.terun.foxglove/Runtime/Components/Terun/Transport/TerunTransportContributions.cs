@@ -6,8 +6,6 @@
 
 using System;
 using Terun.Core;
-using Terun.Foxglove;
-using Terun.Foxglove.IO;
 
 namespace Terun.Core
 {
@@ -55,18 +53,5 @@ namespace Terun.Core
             in TerunTransportSchemaRequest request,
             out TerunTransportSchemaContribution contribution,
             out string reason);
-    }
-}
-
-namespace Terun.Foxglove
-{
-    /// <summary>
-    /// Provider-owned MCAP contribution copied into a caller/session-local
-    /// decode-options snapshot. No static runtime decoder registry exists.
-    /// </summary>
-    public interface ITerunMcapDecoderContribution
-    {
-        string StableDecoderId { get; }
-        IMcapMessageDecoderFactory CreateFactory();
     }
 }

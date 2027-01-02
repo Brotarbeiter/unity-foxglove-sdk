@@ -116,11 +116,11 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                 TerunSchemaInfoRegistry.RegisterGenerated(manifestInfo);
 
                 var reg1 = new DefaultSchemaRegistry();
-                TerunSchemaInfoRegistry.RegisterGeneratedSchemas(reg1);
+                FoxgloveGeneratedSchemaRegistry.RegisterGeneratedSchemas(reg1);
                 Assert.True(reg1.TryGetSchema("Demo.CachePayload", out var first));
 
                 var reg2 = new DefaultSchemaRegistry();
-                TerunSchemaInfoRegistry.RegisterGeneratedSchemas(reg2);
+                FoxgloveGeneratedSchemaRegistry.RegisterGeneratedSchemas(reg2);
                 Assert.True(reg2.TryGetSchema("Demo.CachePayload", out var second));
                 Assert.True(ReferenceEquals(first.Content, second.Content));
 
@@ -128,7 +128,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                 TerunSchemaInfoRegistry.RegisterGenerated(manifestInfo);
 
                 var reg3 = new DefaultSchemaRegistry();
-                TerunSchemaInfoRegistry.RegisterGeneratedSchemas(reg3);
+                FoxgloveGeneratedSchemaRegistry.RegisterGeneratedSchemas(reg3);
                 Assert.True(reg3.TryGetSchema("Demo.CachePayload", out var afterReset));
                 Assert.False(ReferenceEquals(first.Content, afterReset.Content));
                 Assert.Equal(first.Content, afterReset.Content);

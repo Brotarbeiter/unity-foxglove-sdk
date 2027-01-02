@@ -193,7 +193,7 @@ namespace Terun.Sensors
                     ResetSensorGenerationState);
             }
 
-            if (!TerunOrdinaryTransportFanout.SelectsFoxglove(_manager?.ActiveTerunTransportSession)
+            if (!FoxgloveWebSocketTransport.SelectsFoxglove(_manager?.ActiveTerunTransportSession)
                 && ImuNativeFrameReady == null && !HasImuProviderDemand() && !HasImuChannelDemand())
             {
                 ResetSensorGenerationState();

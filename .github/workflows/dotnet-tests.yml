@@ -82,6 +82,10 @@ jobs:
         if: always()
         run: python3 -m unittest Scripts.performance.regression_checks.test_performance_tooling
 
+      - name: Build Terun.Core zero-Unity candidate check
+        if: always()
+        run: dotnet build Scripts/validation/terun_core_candidate/Terun.Core.CandidateCheck.csproj -c Release --nologo
+
       - name: Build Unity-independent Terun.Foxglove library and dev CLI
         if: always()
         run: |

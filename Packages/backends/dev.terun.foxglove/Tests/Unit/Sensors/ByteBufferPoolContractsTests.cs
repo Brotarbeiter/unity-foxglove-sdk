@@ -20,9 +20,10 @@ namespace Unity.FoxgloveSDK.UnitTests.Sensors
         public void ByteBufferPoolEvictionAndPreferredRetentionContractsHold()
         {
             var packedBuilderRoot = PcPoolParse("Packages/backends/dev.terun.foxglove/Runtime/Schemas/PointCloud/PointCloudPackedDataBuilder.cs");
-            var rentMethod = PcPoolFindMethod(packedBuilderRoot, "Rent", paramCount: 2);
-            var returnMethod = PcPoolFindMethod(packedBuilderRoot, "Return", paramCount: 2);
-            var evictMethod = PcPoolFindMethod(packedBuilderRoot, "EvictNonPreferredBuffersFor");
+            var packedCoreRoot = PcPoolParse("Packages/backends/dev.terun.foxglove/Runtime/Schemas/PointCloud/PointCloudPackedCore.cs");
+            var rentMethod = PcPoolFindMethod(packedCoreRoot, "Rent", paramCount: 2);
+            var returnMethod = PcPoolFindMethod(packedCoreRoot, "Return", paramCount: 2);
+            var evictMethod = PcPoolFindMethod(packedCoreRoot, "EvictNonPreferredBuffersFor");
             var buildPooled = PcPoolFindMethod(packedBuilderRoot, "BuildPooled");
             var buildByFrame = PcPoolFindMethod(packedBuilderRoot, "Build", paramCount: 1);
             var packMethod = PcPoolFindMethod(packedBuilderRoot, "Pack", paramCount: 3);
@@ -43,7 +44,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Sensors
                 s => s.Condition.ToString().StartsWith("!BuffersBySize.TryGetValue(buffer.Length", StringComparison.Ordinal));
             Assert.True(budgetIdx >= 0 && lookupIdx > budgetIdx);
 
-            Assert.True(packedBuilderRoot.DescendantNodes().OfType<VariableDeclaratorSyntax>()
+            Assert.True(packedCoreRoot.DescendantNodes().OfType<VariableDeclaratorSyntax>()
                 .Any(v => v.Identifier.ValueText == "MaxPreferredSizes"));
             Assert.True(returnMethod.DescendantNodes().OfType<ParameterSyntax>()
                 .Any(p => p.Identifier.ValueText == "preferRetention"));

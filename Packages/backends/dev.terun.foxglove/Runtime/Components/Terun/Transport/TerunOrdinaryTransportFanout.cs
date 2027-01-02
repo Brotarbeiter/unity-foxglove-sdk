@@ -6,8 +6,6 @@
 
 using System;
 using System.Collections.Generic;
-using Terun.Foxglove;
-using Terun.Foxglove.IO;
 
 namespace Terun.Core
 {
@@ -130,8 +128,8 @@ namespace Terun.Core
 
     internal static class TerunOrdinaryTransportFanout
     {
-        internal static bool SelectsFoxglove(TerunTransportSessionSnapshot snapshot)
-            => snapshot == null || IsSelected(FoxgloveWebSocketTransport.TransportId,
+        internal static bool SelectsTransport(TerunTransportSessionSnapshot snapshot, TerunTransportId transportId)
+            => snapshot == null || IsSelected(transportId,
                 snapshot.InheritedPublishIds ?? snapshot.PublishTransportIds);
 
         internal static bool HasDemand(TerunTransportSessionSnapshot snapshot, Type valueType, bool typedOnly = false)

@@ -406,7 +406,7 @@ namespace Terun.Sensors
                         ResetSensorGenerationState);
                 }
 
-                if (!TerunOrdinaryTransportFanout.SelectsFoxglove(_manager?.ActiveTerunTransportSession)
+                if (!FoxgloveWebSocketTransport.SelectsFoxglove(_manager?.ActiveTerunTransportSession)
                     && _pointCloudPublisher != null && !_drawDebugRays && !_pointCloudPublisher.HasLidarDemand())
                 {
                     if (!_pausedForDemand)

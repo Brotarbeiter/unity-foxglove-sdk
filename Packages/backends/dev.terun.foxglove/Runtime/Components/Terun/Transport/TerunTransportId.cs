@@ -6,7 +6,6 @@
 
 using System;
 using Terun.Core;
-using Terun.Foxglove;
 
 namespace Terun.Core
 {
@@ -105,15 +104,5 @@ namespace Terun.Core
                     "Terun transport ID must contain at least two valid segments.",
                     parameterName);
         }
-    }
-}
-
-namespace Terun.Foxglove
-{
-    /// <summary>The SDK-owned built-in Foxglove WebSocket transport identity.</summary>
-    public static class FoxgloveWebSocketTransport
-    {
-        public const string Id = "foxglove.websocket";
-        public static readonly TerunTransportId TransportId = new TerunTransportId(Id);
     }
 }

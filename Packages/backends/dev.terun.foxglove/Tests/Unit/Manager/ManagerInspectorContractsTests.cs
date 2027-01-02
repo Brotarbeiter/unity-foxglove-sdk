@@ -123,7 +123,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Manager
             var editorAll = ParseCSharpDirectory("Packages/backends/dev.terun.foxglove/Editor/Manager", "FoxgloveManagerEditor*.cs");
             var subscribe = ParseCSharp("Packages/backends/dev.terun.foxglove/Editor/Manager/FoxgloveManagerEditor.SubscribeData.cs");
             var publish = ParseCSharp("Packages/backends/dev.terun.foxglove/Editor/Manager/FoxgloveManagerEditor.PublishData.cs");
-            var transportId = ParseCSharp("Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportId.cs");
+            var transportId = ParseCSharp("Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/FoxgloveWebSocketTransport.cs");
             var r2fuDrawer = ParseCSharp("Packages/ros2/dev.terun.ros2.native/Editor/Native/TerunR2fuProviderDrawer.cs");
             var bridgeDrawer = ParseCSharp("Packages/ros2/dev.terun.ros2.bridge/Editor/Ros2BridgeProviderDrawer.cs");
             var services = ParseCSharp("Packages/backends/dev.terun.foxglove/Editor/Manager/FoxgloveManagerEditor.TerunServices.cs");

@@ -86,7 +86,10 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             var registry = ParseSyntax(
                 "Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/TerunSchemaInfoRegistry.cs",
                 R2fuSymbols);
-            var resetMethod = FindDeclaredMethod(registry, "ResetForRuntimeLoad");
+            var lifecycle = ParseSyntax(
+                "Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/TerunSchemaInfoUnityLifecycle.cs",
+                R2fuSymbols);
+            var resetMethod = FindDeclaredMethod(lifecycle, "ResetForRuntimeLoad");
             Assert.Contains(resetMethod.AttributeLists.SelectMany(al => al.Attributes),
                 attr => attr.Name.ToString().EndsWith("RuntimeInitializeOnLoadMethod", StringComparison.Ordinal)
                     && attr.ArgumentList != null
@@ -94,8 +97,16 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                         a.Expression.ToString() == "UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration"
                         || a.Expression.ToString() == "RuntimeInitializeLoadType.SubsystemRegistration"));
             Assert.Contains(resetMethod.DescendantNodes().OfType<InvocationExpressionSyntax>(),
-                i => i.Expression.ToString() == "ResetState");
+                i => i.Expression.ToString() == "TerunSchemaInfoRegistry.ResetState");
             Assert.NotNull(FindDeclaredMethod(registry, "ResetState"));
+            Assert.DoesNotContain(registry.DescendantNodes().OfType<AttributeSyntax>(),
+                attr => attr.Name.ToString().EndsWith("RuntimeInitializeOnLoadMethod", StringComparison.Ordinal));
+
+            var sceneProbeUnity = ParseSyntax(
+                "Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/TerunLoadedSceneContractUnityProbe.cs",
+                EditorSymbols);
+            Assert.Contains(sceneProbeUnity.DescendantNodes().OfType<InvocationExpressionSyntax>(),
+                i => i.Expression.ToString() == "TerunLoadedSceneContractProbe.RegisterSceneCaptureProvider");
 
             AssertCsprojCompileInclude("$(MSBuildThisFileDirectory)../Runtime/Components/Terun/Terun*.cs");
             AssertCsprojCompileInclude("$(MSBuildThisFileDirectory)../Editor/Terun/TerunSchemaInfoWriter.cs");

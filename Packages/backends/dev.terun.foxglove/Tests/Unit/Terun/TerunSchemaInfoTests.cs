@@ -5,6 +5,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Terun.Core;
+using Terun.Foxglove;
 using Terun.Foxglove.Core;
 using Terun.Foxglove.Editor;
 using Terun.Foxglove.IO;
@@ -106,7 +107,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             {
                 var registry = new DefaultSchemaRegistry();
                 TerunSchemaInfoRegistry.RegisterGenerated(CreateAggregateSchemaInfo(aggregate: true, schemaName: "Demo.VehicleTelemetry"));
-                TerunSchemaInfoRegistry.RegisterGeneratedSchemas(registry);
+                FoxgloveGeneratedSchemaRegistry.RegisterGeneratedSchemas(registry);
                 Assert.True(registry.TryGetSchema("Demo.VehicleTelemetry", FoxgloveSchemaDefinitions.JsonSchemaEncoding, out var entry));
                 Assert.Contains("\"speed\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"null\"}]}", entry.Content, StringComparison.Ordinal);
                 Assert.Contains("\"enabled\":{\"type\":\"boolean\"}", entry.Content, StringComparison.Ordinal);
@@ -119,7 +120,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             {
                 var registry = new DefaultSchemaRegistry();
                 TerunSchemaInfoRegistry.RegisterGenerated(CreateAggregateSchemaInfo(aggregate: false, schemaName: "foxglove.Log"));
-                TerunSchemaInfoRegistry.RegisterGeneratedSchemas(registry);
+                FoxgloveGeneratedSchemaRegistry.RegisterGeneratedSchemas(registry);
                 Assert.False(registry.TryGetSchema("foxglove.Log", FoxgloveSchemaDefinitions.JsonSchemaEncoding, out _));
             }
             finally { TerunSchemaInfoRegistry.ClearForTests(); }
