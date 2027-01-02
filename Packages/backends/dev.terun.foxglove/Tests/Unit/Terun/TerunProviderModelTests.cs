@@ -103,7 +103,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             var endedSub = subState.End();
             Assert.False(endedSub.SubscriptionsEnabled);
             Assert.Equal(1UL, endedSub.SessionGeneration);
-            Assert.Equal(FoxgloveWebSocketTransport.TransportId, endedSub.DefaultProvider);
+            Assert.Equal(default(TerunTransportId), endedSub.DefaultProvider);
         }
     }
 }

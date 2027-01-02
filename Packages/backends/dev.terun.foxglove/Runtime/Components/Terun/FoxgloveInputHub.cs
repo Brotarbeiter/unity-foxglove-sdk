@@ -160,8 +160,8 @@ namespace Terun.Foxglove.Unity
             }
 
             _subscriptionsEnabled = policy.SubscriptionsEnabled;
-            _router.DefaultSubscribeTransportId =
-                policy.DefaultProvider.Value;
+            if (!string.IsNullOrEmpty(policy.DefaultProvider.Value))
+                _router.DefaultSubscribeTransportId = policy.DefaultProvider.Value;
             _router.DefaultSubscriptionEncoding =
                 policy.WebSocketEncoding;
             _router.MaxPayloadBytes = policy.MaxPayloadBytes;

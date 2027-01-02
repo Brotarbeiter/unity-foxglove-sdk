@@ -14,6 +14,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Terun;
 using Terun.Core;
+using Terun.Foxglove;
 using Terun.Foxglove.Editor;
 using Terun.Foxglove.Schemas;
 using Unity.FoxgloveSDK.UnitTests.Harness;
@@ -126,7 +127,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             try
             {
                 TerunSchemaInfoRegistry.RegisterGenerated(manifest);
-                TerunSchemaInfoRegistry.RegisterGeneratedSchemas(registry);
+                FoxgloveGeneratedSchemaRegistry.RegisterGeneratedSchemas(registry);
 
                 Assert.True(registry.TryGetSchema("Demo.WireState", "protobuf", out var entry));
                 Assert.Equal(descriptor, entry.RawContent);

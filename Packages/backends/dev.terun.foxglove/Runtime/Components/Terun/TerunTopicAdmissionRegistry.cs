@@ -8,7 +8,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using Terun;
-using Terun.Foxglove.Schemas.MsgPack;
 
 namespace Terun.Core
 {

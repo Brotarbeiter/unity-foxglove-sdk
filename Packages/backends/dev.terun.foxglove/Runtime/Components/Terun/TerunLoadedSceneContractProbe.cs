@@ -6,12 +6,7 @@
 
 using System;
 using System.Collections.Generic;
-
-#if UNITY_5_3_OR_NEWER
-using UnityEngine;
-using Terun.Foxglove;
-using Terun.Foxglove.Unity;
-#endif
+using System.Threading;
 
 namespace Terun.Core
 {
@@ -74,7 +69,12 @@ namespace Terun.Core
 
     public static class TerunLoadedSceneContractProbe
     {
-        private const int MaxTopicsPerSource = 4096;
+        private static Func<TerunLoadedSceneContractSnapshot> _sceneCaptureProvider;
+
+        /// <summary>Registers the host-specific loaded-scene contract scanner.</summary>
+        public static void RegisterSceneCaptureProvider(
+            Func<TerunLoadedSceneContractSnapshot> provider)
+            => Volatile.Write(ref _sceneCaptureProvider, provider);
 
         public static TerunLoadedSceneContractSnapshot InspectContracts(
             IEnumerable<TerunLoadedSceneContractDescriptor> contracts)
@@ -98,90 +98,13 @@ namespace Terun.Core
                 subscribeIds);
         }
 
-#if UNITY_5_3_OR_NEWER
+        /// <summary>Captures explicit Terun transport declarations from active objects in loaded scenes.</summary>
         public static TerunLoadedSceneContractSnapshot CaptureLoadedScenes()
         {
-            var declaringTypes = NewSet();
-            var publishIds = NewSet();
-            var subscribeIds = NewSet();
-            foreach (var behaviour in Resources.FindObjectsOfTypeAll<MonoBehaviour>())
-            {
-                if (!IsLoadedActiveSceneObject(behaviour))
-                    continue;
-
-                var publishSource = behaviour as IFoxgloveLogSource;
-                var inputSource = behaviour as IFoxgloveInputSource;
-                if (publishSource == null && inputSource == null)
-                    continue;
-
-                Add(declaringTypes, behaviour.GetType().FullName);
-                InspectPublishIds(publishSource, publishIds);
-                InspectSubscribeIds(inputSource, subscribeIds);
-            }
-
-            return new TerunLoadedSceneContractSnapshot(
-                declaringTypes,
-                publishIds,
-                subscribeIds);
+            var provider = Volatile.Read(ref _sceneCaptureProvider);
+            return provider?.Invoke()
+                   ?? new TerunLoadedSceneContractSnapshot(null, null, null);
         }
-
-        private static bool IsLoadedActiveSceneObject(MonoBehaviour behaviour)
-        {
-            if (behaviour == null)
-                return false;
-            var gameObject = behaviour.gameObject;
-            return gameObject != null
-                   && gameObject.scene.IsValid()
-                   && gameObject.scene.isLoaded
-                   && gameObject.activeInHierarchy;
-        }
-
-        private static void InspectPublishIds(
-            IFoxgloveLogSource source,
-            ISet<string> destination)
-        {
-            if (source == null)
-                return;
-            try
-            {
-                var count = Math.Min(
-                    MaxTopicsPerSource,
-                    Math.Max(0, source.FoxgloveLog_TopicCount));
-                for (var index = 0; index < count; index++)
-                    AddRange(
-                        destination,
-                        source.FoxgloveLog_GetTopic(index)
-                            .PublishTransportIds);
-            }
-            catch (Exception)
-            {
-                // The owning runtime hub reports malformed generated sources.
-            }
-        }
-
-        private static void InspectSubscribeIds(
-            IFoxgloveInputSource source,
-            ISet<string> destination)
-        {
-            if (source == null)
-                return;
-            try
-            {
-                var count = Math.Min(
-                    MaxTopicsPerSource,
-                    Math.Max(0, source.FoxgloveInput_TopicCount));
-                for (var index = 0; index < count; index++)
-                    Add(
-                        destination,
-                        source.FoxgloveInput_GetTopic(index)
-                            .SubscribeTransportId);
-            }
-            catch (Exception)
-            {
-                // The owning runtime hub reports malformed generated sources.
-            }
-        }
-#endif
 
         private static HashSet<string> NewSet()
             => new HashSet<string>(StringComparer.Ordinal);

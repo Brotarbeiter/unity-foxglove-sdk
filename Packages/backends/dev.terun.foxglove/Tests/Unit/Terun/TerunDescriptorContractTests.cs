@@ -65,7 +65,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                 Assert.Contains("/test/bad", message, StringComparison.Ordinal);
                 Assert.IsType<InvalidOperationException>(exception);
             }
-            TerunSchemaInfoRegistry.GeneratedSchemaRegistrationFailed += OnWarning;
+            FoxgloveGeneratedSchemaRegistry.GeneratedSchemaRegistrationFailed += OnWarning;
             try
             {
                 var manifest = new TerunSchemaManifestInfo(1, "Unity2Foxglove", "Terun", 1, "global", "terun", new[]
@@ -78,7 +78,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                 });
                 var schemaRegistry = new DefaultSchemaRegistry();
                 TerunSchemaInfoRegistry.RegisterGenerated(manifest);
-                TerunSchemaInfoRegistry.RegisterGeneratedSchemas(schemaRegistry);
+                FoxgloveGeneratedSchemaRegistry.RegisterGeneratedSchemas(schemaRegistry);
                 Assert.Equal(1, warnings);
                 Assert.False(schemaRegistry.TryGetSchema("Demo.Bad", FoxgloveSchemaDefinitions.JsonSchemaEncoding, out _));
                 Assert.True(schemaRegistry.TryGetSchema("Demo.Good", FoxgloveSchemaDefinitions.JsonSchemaEncoding, out var goodEntry));
@@ -86,7 +86,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             }
             finally
             {
-                TerunSchemaInfoRegistry.GeneratedSchemaRegistrationFailed -= OnWarning;
+                FoxgloveGeneratedSchemaRegistry.GeneratedSchemaRegistrationFailed -= OnWarning;
                 TerunSchemaInfoRegistry.ClearForTests();
             }
 
@@ -103,8 +103,8 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                     Assert.Contains("/test/observer-bad", message, StringComparison.Ordinal);
                     Assert.IsType<InvalidOperationException>(exception);
                 }
-                TerunSchemaInfoRegistry.GeneratedSchemaRegistrationFailed += ThrowingObserver;
-                TerunSchemaInfoRegistry.GeneratedSchemaRegistrationFailed += RecordingObserver;
+                FoxgloveGeneratedSchemaRegistry.GeneratedSchemaRegistrationFailed += ThrowingObserver;
+                FoxgloveGeneratedSchemaRegistry.GeneratedSchemaRegistrationFailed += RecordingObserver;
                 try
                 {
                     Console.SetError(stderr);
@@ -118,7 +118,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                     });
                     var schemaRegistry = new DefaultSchemaRegistry();
                     TerunSchemaInfoRegistry.RegisterGenerated(manifest);
-                    TerunSchemaInfoRegistry.RegisterGeneratedSchemas(schemaRegistry);
+                    FoxgloveGeneratedSchemaRegistry.RegisterGeneratedSchemas(schemaRegistry);
                     Assert.Equal(1, firstCalls);
                     Assert.Equal(1, secondCalls);
                     Assert.Contains("observer failure", stderr.ToString(), StringComparison.Ordinal);
@@ -128,8 +128,8 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                 finally
                 {
                     Console.SetError(originalError);
-                    TerunSchemaInfoRegistry.GeneratedSchemaRegistrationFailed -= ThrowingObserver;
-                    TerunSchemaInfoRegistry.GeneratedSchemaRegistrationFailed -= RecordingObserver;
+                    FoxgloveGeneratedSchemaRegistry.GeneratedSchemaRegistrationFailed -= ThrowingObserver;
+                    FoxgloveGeneratedSchemaRegistry.GeneratedSchemaRegistrationFailed -= RecordingObserver;
                     TerunSchemaInfoRegistry.ClearForTests();
                 }
             }

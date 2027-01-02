@@ -225,7 +225,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                 m => m.ToString() == "member.CanonicalType");
             Assert.Contains("jsonFieldName", GatherStringValues(comparer));
 
-            var schemaReg = ParseTree("Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/TerunSchemaInfoRegistry.cs");
+            var schemaReg = ParseTree("Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/FoxgloveGeneratedSchemaRegistry.cs");
             Assert.Contains(schemaReg.DescendantNodes().OfType<EventFieldDeclarationSyntax>(),
                 e => e.Modifiers.Any(m => m.IsKind(SyntaxKind.PublicKeyword))
                     && e.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword))

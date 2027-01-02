@@ -61,7 +61,7 @@ namespace Terun.Foxglove.Unity
 
             try
             {
-                Terun.Core.TerunSchemaInfoRegistry.RegisterGeneratedSchemas(_runtime.Schemas);
+                Terun.Foxglove.FoxgloveGeneratedSchemaRegistry.RegisterGeneratedSchemas(_runtime.Schemas);
                 _runtime.EnableMessageEncoding(MsgPackEncoding);
                 RegisterAssetRoots();
                 SetupPlaybackControl();

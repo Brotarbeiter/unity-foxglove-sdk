@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <CandidateBuildRoot>$(MSBuildThisFileDirectory)../../../build/TerunCoreCandidateCheck/</CandidateBuildRoot>
+    <BaseOutputPath>$(CandidateBuildRoot)bin/</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(CandidateBuildRoot)obj/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(CandidateBuildRoot)obj/</MSBuildProjectExtensionsPath>
+    <RestoreOutputPath>$(CandidateBuildRoot)obj/</RestoreOutputPath>
+  </PropertyGroup>
+</Project>

@@ -16,8 +16,9 @@
     <Compile Include="$(TerunFoxgloveRuntimeRoot)Components\TerunService\FoxgloveGeneratedServiceDescriptor.cs" Link="SdkComponents/TerunService/FoxgloveGeneratedServiceDescriptor.cs" />
     <Compile Include="$(TerunFoxgloveRuntimeRoot)Components\TerunService\IFoxgloveServiceSource.cs" Link="SdkComponents/TerunService/IFoxgloveServiceSource.cs" />
     <Compile Include="$(TerunFoxgloveRuntimeRoot)Components\Terun\Terun*.cs"
-             Exclude="$(TerunFoxgloveRuntimeRoot)Components\Terun\TerunInboundJson.cs;$(TerunFoxgloveRuntimeRoot)Components\Terun\TerunProtobufWire.cs;$(TerunFoxgloveRuntimeRoot)Components\Terun\TerunInboundProtobuf.cs"
+             Exclude="$(TerunFoxgloveRuntimeRoot)Components\Terun\TerunInboundJson.cs;$(TerunFoxgloveRuntimeRoot)Components\Terun\TerunProtobufWire.cs;$(TerunFoxgloveRuntimeRoot)Components\Terun\TerunInboundProtobuf.cs;$(TerunFoxgloveRuntimeRoot)Components\Terun\TerunSchemaInfoUnityLifecycle.cs;$(TerunFoxgloveRuntimeRoot)Components\Terun\TerunLoadedSceneContractUnityProbe.cs"
              LinkBase="SdkComponents/Terun" />
+    <Compile Include="$(TerunFoxgloveRuntimeRoot)Components\Terun\FoxgloveGeneratedSchemaRegistry.cs" Link="SdkComponents/Terun/FoxgloveGeneratedSchemaRegistry.cs" />
     <Compile Include="$(TerunFoxgloveRuntimeRoot)Components\Terun\ITerun*.cs" LinkBase="SdkComponents/Terun" />
     <Compile Include="$(TerunFoxgloveRuntimeRoot)Components\Terun\Transport\*.cs" LinkBase="SdkComponents/Terun/Transport" />
     <Compile Include="$(TerunFoxgloveRuntimeRoot)Components\Publishing\FoxglovePublisherEncoding.cs" Link="SdkComponents/Publishing/FoxglovePublisherEncoding.cs" />

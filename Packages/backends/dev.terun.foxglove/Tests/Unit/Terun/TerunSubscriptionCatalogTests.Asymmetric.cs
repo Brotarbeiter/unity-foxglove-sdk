@@ -60,7 +60,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             {
                 TerunSchemaInfoRegistry.RegisterGenerated(runtimeManifest);
                 var registry = new DefaultSchemaRegistry();
-                TerunSchemaInfoRegistry.RegisterGeneratedSchemas(registry);
+                FoxgloveGeneratedSchemaRegistry.RegisterGeneratedSchemas(registry);
 
                 var publishJson = Assert.Single(
                     contracts,
@@ -137,14 +137,14 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             TerunSchemaInfoRegistry.ClearForTests();
             var failures = new List<(string Message, Exception Error)>();
             void OnFailure(string message, Exception error) => failures.Add((message, error));
-            TerunSchemaInfoRegistry.GeneratedSchemaRegistrationFailed += OnFailure;
+            FoxgloveGeneratedSchemaRegistry.GeneratedSchemaRegistrationFailed += OnFailure;
             try
             {
                 var registry = new CountingSchemaRegistry();
                 TerunSchemaInfoRegistry.RegisterGenerated(
                     CreatePublishSchemaCollisionManifest(encoding, identical: false));
 
-                TerunSchemaInfoRegistry.RegisterGeneratedSchemas(registry);
+                FoxgloveGeneratedSchemaRegistry.RegisterGeneratedSchemas(registry);
 
                 Assert.Equal(0, registry.RegisterCalls);
                 Assert.False(registry.TryGetSchema(
@@ -157,7 +157,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             }
             finally
             {
-                TerunSchemaInfoRegistry.GeneratedSchemaRegistrationFailed -= OnFailure;
+                FoxgloveGeneratedSchemaRegistry.GeneratedSchemaRegistrationFailed -= OnFailure;
                 TerunSchemaInfoRegistry.ClearForTests();
             }
         }
@@ -171,14 +171,14 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             TerunSchemaInfoRegistry.ClearForTests();
             var failures = new List<(string Message, Exception Error)>();
             void OnFailure(string message, Exception error) => failures.Add((message, error));
-            TerunSchemaInfoRegistry.GeneratedSchemaRegistrationFailed += OnFailure;
+            FoxgloveGeneratedSchemaRegistry.GeneratedSchemaRegistrationFailed += OnFailure;
             try
             {
                 var registry = new CountingSchemaRegistry();
                 TerunSchemaInfoRegistry.RegisterGenerated(
                     CreatePublishSchemaCollisionManifest(encoding, identical: true));
 
-                TerunSchemaInfoRegistry.RegisterGeneratedSchemas(registry);
+                FoxgloveGeneratedSchemaRegistry.RegisterGeneratedSchemas(registry);
 
                 Assert.Equal(1, registry.RegisterCalls);
                 Assert.Empty(failures);
@@ -189,7 +189,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             }
             finally
             {
-                TerunSchemaInfoRegistry.GeneratedSchemaRegistrationFailed -= OnFailure;
+                FoxgloveGeneratedSchemaRegistry.GeneratedSchemaRegistrationFailed -= OnFailure;
                 TerunSchemaInfoRegistry.ClearForTests();
             }
         }
@@ -200,14 +200,14 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             TerunSchemaInfoRegistry.ClearForTests();
             var failures = new List<(string Message, Exception Error)>();
             void OnFailure(string message, Exception error) => failures.Add((message, error));
-            TerunSchemaInfoRegistry.GeneratedSchemaRegistrationFailed += OnFailure;
+            FoxgloveGeneratedSchemaRegistry.GeneratedSchemaRegistrationFailed += OnFailure;
             try
             {
                 var registry = new CountingSchemaRegistry();
                 TerunSchemaInfoRegistry.RegisterGenerated(
                     CreatePublishSchemaPreparationFailureManifest());
 
-                TerunSchemaInfoRegistry.RegisterGeneratedSchemas(registry);
+                FoxgloveGeneratedSchemaRegistry.RegisterGeneratedSchemas(registry);
 
                 Assert.Equal(1, registry.RegisterCalls);
                 Assert.False(registry.TryGetSchema(
@@ -227,7 +227,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             }
             finally
             {
-                TerunSchemaInfoRegistry.GeneratedSchemaRegistrationFailed -= OnFailure;
+                FoxgloveGeneratedSchemaRegistry.GeneratedSchemaRegistrationFailed -= OnFailure;
                 TerunSchemaInfoRegistry.ClearForTests();
             }
         }

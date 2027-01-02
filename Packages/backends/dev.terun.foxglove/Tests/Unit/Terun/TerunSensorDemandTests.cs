@@ -17,9 +17,9 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             var sessions = new ITerunTransportSession[] { LegacyMapper(new List<string>()) };
             using var snapshot = new TerunTransportSessionSnapshot(1, sessions, null, sessions);
             snapshot.InheritedPublishIds = new[] { FoxgloveWebSocketTransport.TransportId };
-            Assert.True(TerunOrdinaryTransportFanout.SelectsFoxglove(snapshot));
+            Assert.True(FoxgloveWebSocketTransport.SelectsFoxglove(snapshot));
             snapshot.InheritedPublishIds = Array.Empty<TerunTransportId>();
-            Assert.False(TerunOrdinaryTransportFanout.SelectsFoxglove(snapshot));
+            Assert.False(FoxgloveWebSocketTransport.SelectsFoxglove(snapshot));
         }
 
         [Fact]

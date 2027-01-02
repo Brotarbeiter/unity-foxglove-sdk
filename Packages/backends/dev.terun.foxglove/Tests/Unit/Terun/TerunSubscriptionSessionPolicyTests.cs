@@ -29,7 +29,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             Assert.False(state.Current.SubscriptionsEnabled);
             Assert.Equal(0UL, state.Current.SessionGeneration);
             Assert.Equal(
-                FoxgloveWebSocketTransport.TransportId,
+                default(TerunTransportId),
                 state.Current.DefaultProvider);
         }
 

@@ -62,8 +62,6 @@ namespace Terun.Foxglove
             subscriptionDefault =
                 TerunEncodingResolver.ValidateProfileDefault(
                     subscriptionDefault);
-            var defaultProvider = new TerunTransportId(
-                defaultSubscribeTransportId);
 
             var contracts = new JArray();
             var response = new JObject
@@ -75,7 +73,13 @@ namespace Terun.Foxglove
                 ["contracts"] = contracts
             };
             if (!subscriptionsEnabled || manifest == null)
+            {
+                if (!string.IsNullOrEmpty(defaultSubscribeTransportId))
+                    _ = new TerunTransportId(defaultSubscribeTransportId);
                 return response;
+            }
+            var defaultProvider = new TerunTransportId(
+                defaultSubscribeTransportId);
             if (manifest.ManifestVersion < 3)
             {
                 response["catalogUnavailableReason"] =

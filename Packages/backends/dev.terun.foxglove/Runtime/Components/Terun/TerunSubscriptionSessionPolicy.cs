@@ -6,8 +6,6 @@
 
 using System;
 using Terun;
-using Terun.Foxglove;
-using Terun.Foxglove.Schemas.MsgPack;
 
 namespace Terun.Core
 {
@@ -32,9 +30,6 @@ namespace Terun.Core
                 transportAdmissionRateLimitHz;
             DefaultSubscribeRateHz = defaultSubscribeRateHz;
             MaxPayloadBytes = maxPayloadBytes;
-            MessagePackReadLimits =
-                FoxgloveMsgPackReadLimits.ForPayloadBytes(
-                    maxPayloadBytes);
         }
 
         public ulong SessionGeneration { get; }
@@ -45,14 +40,13 @@ namespace Terun.Core
         public int TransportAdmissionRateLimitHz { get; }
         public int DefaultSubscribeRateHz { get; }
         public int MaxPayloadBytes { get; }
-        public FoxgloveMsgPackReadLimits MessagePackReadLimits { get; }
 
         internal static TerunSubscriptionSessionPolicy Disabled(
             ulong generation)
             => new TerunSubscriptionSessionPolicy(
                 generation,
                 false,
-                FoxgloveWebSocketTransport.TransportId,
+                default(TerunTransportId),
                 TerunEncoding.Protobuf,
                 TerunDeliveryPolicy.ProviderDefault,
                 1,
