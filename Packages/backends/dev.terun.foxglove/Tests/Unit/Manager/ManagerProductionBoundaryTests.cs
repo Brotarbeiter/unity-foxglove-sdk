@@ -566,17 +566,9 @@ namespace Unity.FoxgloveSDK.UnitTests.Manager
             var interfaceNames = new[]
             {
                 "IFoxgloveLogSource",
-                "IFoxgloveTopicContractSource",
-                "IFoxgloveTopicBusSource",
-                "IFoxgloveTopicBusDemandSource",
-                "IFoxgloveTopicObserverSource",
-                "IFoxgloveTopicSinkSource",
-                "IFoxglovePublishCaptureSource",
                 "IFoxglovePublishRecordingSource",
                 "IFoxglovePublishRecordingPolicySource",
                 "ITerunWebSocketCaptureSource",
-                "IFoxglovePublishOriginSource",
-                "IFoxgloveLogPolicySource",
             };
 
             foreach (var interfaceName in interfaceNames)

@@ -1,9 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Plan 244 Stage 2 P1 zero-Unity compile guard for Terun.Core candidate sources.
-    Verifies that every P1-ready Terun.Core file compiles cleanly for netstandard2.1 and net10.0
+    Plan 244 Stage 2 zero-Unity compile guard for Terun.Core candidate sources.
+    Verifies that every Terun.Core file compiles cleanly for netstandard2.1 and net10.0
     with C# 9.0, TreatWarningsAsErrors=true, zero UnityEngine references, and zero third-party packages.
-    P2 adds TerunTransportDeclaration.cs once default WebSocket resolution is registered by the host.
   -->
   <PropertyGroup>
     <TargetFrameworks>netstandard2.1;net10.0</TargetFrameworks>
@@ -25,8 +24,11 @@
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Manager/TerunTransportCoordinator.cs" Link="Components/Manager/TerunTransportCoordinator.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/FoxgloveLogHub/TerunLogCoreContracts.cs" Link="Components/Terun/FoxgloveLogHub/TerunLogCoreContracts.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/IFoxgloveLogConditionSource.cs" Link="Components/Terun/IFoxgloveLogConditionSource.cs" />
+    <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/ITerunHost.cs" Link="Components/Terun/ITerunHost.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/ITerunRemoteOwnershipSource.cs" Link="Components/Terun/ITerunRemoteOwnershipSource.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/ITerunTopicSink.cs" Link="Components/Terun/ITerunTopicSink.cs" />
+    <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/TerunPublishLoop.cs" Link="Components/Terun/TerunPublishLoop.cs" />
+    <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/TerunPublishLoopContracts.cs" Link="Components/Terun/TerunPublishLoopContracts.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/TerunEncodingPolicyMigration.cs" Link="Components/Terun/TerunEncodingPolicyMigration.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/TerunEncodingResolver.cs" Link="Components/Terun/TerunEncodingResolver.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/TerunExceptionPolicy.cs" Link="Components/Terun/TerunExceptionPolicy.cs" />
@@ -55,6 +57,7 @@
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/TerunTopicSinkRouter.cs" Link="Components/Terun/TerunTopicSinkRouter.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/TerunTopicSummary.cs" Link="Components/Terun/TerunTopicSummary.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/TerunTypeShapeInfo.cs" Link="Components/Terun/TerunTypeShapeInfo.cs" />
+    <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunDefaultTransportRegistry.cs" Link="Components/Terun/Transport/TerunDefaultTransportRegistry.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunGeneratedMemberAccess.cs" Link="Components/Terun/Transport/TerunGeneratedMemberAccess.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunGeneratedTransportFanout.cs" Link="Components/Terun/Transport/TerunGeneratedTransportFanout.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunIngressRouter.cs" Link="Components/Terun/Transport/TerunIngressRouter.cs" />
@@ -62,6 +65,7 @@
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunProviderFailureDiagnostic.cs" Link="Components/Terun/Transport/TerunProviderFailureDiagnostic.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportContracts.cs" Link="Components/Terun/Transport/TerunTransportContracts.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportContributions.cs" Link="Components/Terun/Transport/TerunTransportContributions.cs" />
+    <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportDeclaration.cs" Link="Components/Terun/Transport/TerunTransportDeclaration.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportId.cs" Link="Components/Terun/Transport/TerunTransportId.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportProviderRegistry.cs" Link="Components/Terun/Transport/TerunTransportProviderRegistry.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportProviderResolution.cs" Link="Components/Terun/Transport/TerunTransportProviderResolution.cs" />
@@ -70,6 +74,7 @@
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportRetirementReservation.cs" Link="Components/Terun/Transport/TerunTransportRetirementReservation.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportRouteResults.cs" Link="Components/Terun/Transport/TerunTransportRouteResults.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportSelection.cs" Link="Components/Terun/Transport/TerunTransportSelection.cs" />
+    <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportSessionController.cs" Link="Components/Terun/Transport/TerunTransportSessionController.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportSessionSnapshot.cs" Link="Components/Terun/Transport/TerunTransportSessionSnapshot.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportStatusSnapshot.cs" Link="Components/Terun/Transport/TerunTransportStatusSnapshot.cs" />
     <Compile Include="../../../Packages/backends/dev.terun.foxglove/Runtime/Schemas/Camera/ISensorCameraProfile.cs" Link="Schemas/Camera/ISensorCameraProfile.cs" />

@@ -2,9 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Reflection;
 using Terun.Core;
 #if UNITY2FOXGLOVE_ROS2_FOR_UNITY
 using Terun.Core.Unity;
@@ -74,61 +71,18 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
         public void LogHubWarnOnceUsesStableFailureIdentity()
         {
             var hub = new FoxgloveLogHub();
-            var warnOnce = typeof(FoxgloveLogHub).GetMethod(
-                "WarnOnce",
-                BindingFlags.Instance | BindingFlags.NonPublic,
-                binder: null,
-                types: new[]
-                {
-                    typeof(IFoxgloveLogSource),
-                    typeof(int),
-                    typeof(Exception)
-                },
-                modifiers: null);
-            var reportedFailures = typeof(FoxgloveLogHub).GetField(
-                "_reportedFailures",
-                BindingFlags.Instance | BindingFlags.NonPublic);
-            var warnWithKey = typeof(FoxgloveLogHub).GetMethod(
-                "WarnOnce",
-                BindingFlags.Instance | BindingFlags.NonPublic,
-                binder: null,
-                types: new[] { typeof(string), typeof(string) },
-                modifiers: null);
+            var loop = hub.PublishLoop;
+            loop.WarnOnce(new Source(), 3, new InvalidOperationException("first"));
+            loop.WarnOnce(new Source(), 3, new InvalidOperationException("second"));
 
-            Assert.NotNull(warnOnce);
-            Assert.NotNull(reportedFailures);
-            Assert.NotNull(warnWithKey);
-            warnOnce.Invoke(
-                hub,
-                new object[]
-                {
-                    new Source(),
-                    3,
-                    new InvalidOperationException("first")
-                });
-            warnOnce.Invoke(
-                hub,
-                new object[]
-                {
-                    new Source(),
-                    3,
-                    new InvalidOperationException("second")
-                });
-
-            Assert.Equal(
-                1,
-                ((ICollection<string>)reportedFailures.GetValue(hub)).Count);
+            Assert.Equal(1, loop.ReportedFailureCount);
 
             for (var index = 0; index < 300; index++)
             {
-                warnWithKey.Invoke(
-                    hub,
-                    new object[] { "dynamic-" + index, "detail-" + index });
+                loop.WarnOnce("dynamic-" + index, "detail-" + index);
             }
 
-            Assert.Equal(
-                256,
-                ((ICollection<string>)reportedFailures.GetValue(hub)).Count);
+            Assert.Equal(256, loop.ReportedFailureCount);
         }
 
         private sealed class Source : IFoxgloveLogSource

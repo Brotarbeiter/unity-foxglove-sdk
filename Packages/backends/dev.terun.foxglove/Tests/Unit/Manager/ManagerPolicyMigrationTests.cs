@@ -69,16 +69,16 @@ namespace Unity.FoxgloveSDK.UnitTests.Manager
                     a => a.Expression.ToString() == "EndTerunPublishSession");
             }
 
-            // NotifyTerunSubscriptionSessionChanged snapshots handlers, isolates per-subscriber exceptions, and avoids ?.Invoke.
-            var subSessionRoot = ParseTerunContractCSharp(
-                "Packages/backends/dev.terun.foxglove/Runtime/Components/Manager/FoxgloveManager.TerunSubscriptionSession.cs");
+            // NotifySubscriptionSessionChanged in TerunTransportSessionController snapshots handlers, isolates per-subscriber exceptions, and avoids ?.Invoke.
+            var controllerRoot = ParseTerunContractCSharp(
+                "Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportSessionController.cs");
             var notifyMethod = Assert.Single(
-                subSessionRoot.DescendantNodes().OfType<MethodDeclarationSyntax>(),
-                m => m.Identifier.ValueText == "NotifyTerunSubscriptionSessionChanged");
+                controllerRoot.DescendantNodes().OfType<MethodDeclarationSyntax>(),
+                m => m.Identifier.ValueText == "NotifySubscriptionSessionChanged");
             Assert.Contains(
                 notifyMethod.DescendantNodes().OfType<VariableDeclaratorSyntax>(),
                 v => v.Identifier.ValueText == "handlers"
-                     && v.Initializer?.Value.ToString() == "TerunSubscriptionSessionChanged");
+                     && v.Initializer?.Value.ToString() == "SubscriptionSessionChanged");
             var foreachLoop = Assert.Single(notifyMethod.DescendantNodes().OfType<ForEachStatementSyntax>());
             Assert.Equal("handlers.GetInvocationList()", foreachLoop.Expression.ToString());
             var tryStmt = Assert.Single(foreachLoop.DescendantNodes().OfType<TryStatementSyntax>());
@@ -91,11 +91,18 @@ namespace Unity.FoxgloveSDK.UnitTests.Manager
             Assert.Null(catchClause.Filter);
             Assert.Equal("Exception", catchClause.Declaration?.Type.ToString());
             Assert.Contains(
-                catchClause.DescendantNodes().OfType<InvocationExpressionSyntax>(),
-                i => i.Expression.ToString() == "Debug.LogException");
+                catchClause.DescendantNodes().OfType<ConditionalAccessExpressionSyntax>(),
+                c => c.Expression.ToString() == "_logException"
+                     && c.WhenNotNull is InvocationExpressionSyntax inv
+                     && inv.Expression.ToString() == ".Invoke");
+            var managerProvidersRoot = ParseTerunContractCSharp(
+                "Packages/backends/dev.terun.foxglove/Runtime/Components/Manager/FoxgloveManager.TerunTransportProviders.cs");
+            Assert.Contains(
+                managerProvidersRoot.DescendantNodes().OfType<MemberAccessExpressionSyntax>(),
+                ma => ma.ToString() == "Debug.LogException");
             Assert.DoesNotContain(
-                subSessionRoot.DescendantNodes().OfType<ConditionalAccessExpressionSyntax>(),
-                c => c.Expression.ToString() == "TerunSubscriptionSessionChanged");
+                controllerRoot.DescendantNodes().OfType<ConditionalAccessExpressionSyntax>(),
+                c => c.Expression.ToString() == "SubscriptionSessionChanged");
 
             // Generated capture encoding wiring remains emitted by PublishDispatchEmitter.
             var emitterRoot = ParseTerunContractCSharp(

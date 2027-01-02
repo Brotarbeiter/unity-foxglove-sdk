@@ -385,15 +385,15 @@ namespace Unity.FoxgloveSDK.UnitTests.Architecture
             Assert.Contains(CollectStringLiterals(publishEmitter), s => s.Contains("__TerunRos2CustomMapDtoToEnvelope", StringComparison.Ordinal));
 
             var logHubTree = ParseTree(CoreRoot + "/Runtime/Components/Terun/FoxgloveLogHub/TerunLogCoreContracts.cs");
-            var logHubPub = ParseTree(CoreRoot + "/Runtime/Components/Terun/FoxgloveLogHub/FoxgloveLogHub.Publishing.cs");
+            var publishLoopTree = ParseTree(CoreRoot + "/Runtime/Components/Terun/TerunPublishLoop.cs");
             var logHubSel = ParseTree(CoreRoot + "/Runtime/Components/Terun/FoxgloveLogHub/FoxgloveLogHub.TransportSelection.cs");
             var logHubTypes = CollectTypeNames(logHubTree);
             Assert.Contains("IFoxgloveTopicBusSource", logHubTypes);
             Assert.Contains("IFoxgloveTopicSinkSource", logHubTypes);
             Assert.Contains("SelectsWebSocket", CollectMethodNames(logHubSel));
-            Assert.Contains(logHubPub.DescendantNodes().OfType<SingleVariableDesignationSyntax>(),
+            Assert.Contains(publishLoopTree.DescendantNodes().OfType<SingleVariableDesignationSyntax>(),
                 v => v.Identifier.ValueText == "busSource");
-            Assert.Contains(logHubPub.DescendantNodes().OfType<InvocationExpressionSyntax>(),
+            Assert.Contains(publishLoopTree.DescendantNodes().OfType<InvocationExpressionSyntax>(),
                 inv => inv.Expression is MemberAccessExpressionSyntax ma
                     && ma.Expression.ToString() == "busSource"
                     && ma.Name.Identifier.ValueText == "FoxgloveLog_PublishToBus");

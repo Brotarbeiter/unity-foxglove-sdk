@@ -100,7 +100,10 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             Assert.True(RegisteredSources.Contains(topic));
         }
 
-        private IDictionary RegisteredSources => (IDictionary)HubMember("_sources").GetValue(_hub);
+        private IDictionary RegisteredSources =>
+            (IDictionary)typeof(TerunPublishLoop)
+                .GetField("_entriesBySource", InstanceFlags)
+                .GetValue(_hub.PublishLoop);
 
         private void UseHubManager(bool followsGameTime)
             => SetHubMember("_manager", new FoxgloveManager { FollowsGameTime = followsGameTime });

@@ -18,20 +18,20 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
         [Fact]
         public void FoxgloveLogHubOrderedBusFanoutAndDemandGatingContracts()
         {
-            // FoxgloveLogHub publishes to external transports before gating FoxgloveLog_PublishToBus on FoxgloveLog_HasBusSubscribers.
-            var hubPubRoot = ParseTerunContractCSharp(
-                "Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/FoxgloveLogHub/FoxgloveLogHub.Publishing.cs");
+            // TerunPublishLoop publishes to external transports before gating FoxgloveLog_PublishToBus on FoxgloveLog_HasBusSubscribers.
+            var publishLoopRoot = ParseTerunContractCSharp(
+                "Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/TerunPublishLoop.cs");
             var transportPublish = Assert.Single(
-                hubPubRoot.DescendantNodes().OfType<InvocationExpressionSyntax>(),
-                i => i.Expression.ToString() == "_manager.PublishGeneratedTransports");
+                publishLoopRoot.DescendantNodes().OfType<InvocationExpressionSyntax>(),
+                i => i.Expression.ToString() == "PublishGeneratedTransports");
             var demandCheck = Assert.Single(
-                hubPubRoot.DescendantNodes().OfType<InvocationExpressionSyntax>(),
+                publishLoopRoot.DescendantNodes().OfType<InvocationExpressionSyntax>(),
                 i => TerunContractInvokedName(i) == "FoxgloveLog_HasBusSubscribers");
             var busPublish = Assert.Single(
-                hubPubRoot.DescendantNodes().OfType<InvocationExpressionSyntax>(),
+                publishLoopRoot.DescendantNodes().OfType<InvocationExpressionSyntax>(),
                 i => TerunContractInvokedName(i) == "FoxgloveLog_PublishToBus");
             var demandDecl = Assert.Single(
-                hubPubRoot.DescendantNodes().OfType<VariableDeclaratorSyntax>(),
+                publishLoopRoot.DescendantNodes().OfType<VariableDeclaratorSyntax>(),
                 v => v.Identifier.ValueText == "demanded");
             var demandOr = Assert.IsType<BinaryExpressionSyntax>(demandDecl.Initializer?.Value);
             Assert.True(demandOr.IsKind(SyntaxKind.LogicalOrExpression));
@@ -46,9 +46,9 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             Assert.Equal("topicIndex", demandCall.ArgumentList.Arguments[0].ToString());
             Assert.Equal("_topicBus", demandCall.ArgumentList.Arguments[1].ToString());
             Assert.True(transportPublish.Span.End <= demandCheck.SpanStart,
-                "FoxgloveLogHub must publish generated transports before checking bus subscriber demand.");
+                "TerunPublishLoop must publish generated transports before checking bus subscriber demand.");
             Assert.True(demandCheck.Span.End <= busPublish.SpanStart,
-                "FoxgloveLogHub must check FoxgloveLog_HasBusSubscribers before calling FoxgloveLog_PublishToBus.");
+                "TerunPublishLoop must check FoxgloveLog_HasBusSubscribers before calling FoxgloveLog_PublishToBus.");
             var demandedIf = Assert.Single(
                 busPublish.Ancestors().OfType<IfStatementSyntax>(),
                 ifs => ifs.Condition.ToString() == "demanded");

@@ -36,24 +36,24 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                 BindingFlags.Instance | BindingFlags.NonPublic);
 
         private static readonly MethodInfo TryPublishMethod =
-            typeof(FoxgloveLogHub).GetMethod(
+            typeof(TerunPublishLoop).GetMethod(
                 "TryPublish",
                 BindingFlags.Instance | BindingFlags.NonPublic);
 
         private static readonly FieldInfo SourcesField =
-            typeof(FoxgloveLogHub).GetField(
-                "_sources",
+            typeof(TerunPublishLoop).GetField(
+                "_entriesBySource",
                 BindingFlags.Instance | BindingFlags.NonPublic);
 
         private static readonly FieldInfo IteratingField =
-            typeof(FoxgloveLogHub).GetField(
+            typeof(TerunPublishLoop).GetField(
                 "_iterating",
                 BindingFlags.Instance | BindingFlags.NonPublic);
 
         private static readonly MethodInfo ApplyDeferredMethod =
-            typeof(FoxgloveLogHub).GetMethod(
+            typeof(TerunPublishLoop).GetMethod(
                 "ApplyDeferred",
-                BindingFlags.Instance | BindingFlags.NonPublic);
+                BindingFlags.Instance | BindingFlags.Public);
 
         [Theory]
         [InlineData(TerunEncoding.JSON, "msgpack")]
@@ -208,8 +208,9 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             Assert.NotNull(IteratingField);
             Assert.NotNull(ApplyDeferredMethod);
 
+            var loop = fixture.Hub.PublishLoop;
             var sources = Assert.IsAssignableFrom<IDictionary>(
-                SourcesField.GetValue(fixture.Hub));
+                SourcesField.GetValue(loop));
             var enumerator = sources.GetEnumerator();
             Assert.True(enumerator.MoveNext());
             var deferred = new RecordingSource(
@@ -217,7 +218,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                 "/phase187/reentrant-trigger",
                 "phase187-reentrant-trigger-source");
 
-            IteratingField.SetValue(fixture.Hub, true);
+            IteratingField.SetValue(loop, true);
             FoxgloveLogHub.RegisterSource(deferred);
             var publishedSynchronously =
                 FoxgloveLogHub.Trigger(deferred, 0);
@@ -228,8 +229,8 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             Assert.False(sources.Contains(deferred));
             Assert.Equal(0, deferred.WebSocketPublishes);
 
-            IteratingField.SetValue(fixture.Hub, false);
-            ApplyDeferredMethod.Invoke(fixture.Hub, null);
+            IteratingField.SetValue(loop, false);
+            ApplyDeferredMethod.Invoke(loop, new object[] { fixture.Manager, 0UL });
 
             Assert.True(sources.Contains(deferred));
             Assert.Equal(1, deferred.WebSocketPublishes);
@@ -292,6 +293,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                         : null;
 
                 _hub = new FoxgloveLogHub();
+                Manager = manager;
                 ManagerField.SetValue(_hub, manager);
                 InstanceField.SetValue(null, _hub);
                 if (addSink)
@@ -308,16 +310,19 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
 
             internal RecordingSource Source { get; }
             internal RecordingSink Sink { get; }
+            internal FoxgloveManager Manager { get; }
             internal FoxgloveLogHub Hub => _hub;
 
             internal bool Publish(bool explicitTrigger = true)
                 => (bool)TryPublishMethod.Invoke(
-                    _hub,
+                    _hub.PublishLoop,
                     new object[]
                     {
+                        Manager,
                         Source,
                         0,
-                        explicitTrigger
+                        explicitTrigger,
+                        0UL
                     });
 
             public void Dispose()

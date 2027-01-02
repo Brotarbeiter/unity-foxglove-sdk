@@ -2,27 +2,26 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // Module: Runtime/Components/Terun
-// Purpose: Provider-neutral publish transport selection and encoding.
+// Purpose: Foxglove WebSocket publish transport selection and encoding resolution.
 
 using System;
 using Terun;
 using Terun.Foxglove;
-using Terun.Foxglove.Util;
+using Terun.Foxglove.Unity;
 using UnityEngine;
 
 namespace Terun.Core.Unity
 {
     public sealed partial class FoxgloveLogHub : MonoBehaviour
     {
-        private bool SelectsWebSocket(
+        private static bool SelectsWebSocket(
+            FoxgloveManager manager,
             FoxgloveLogTopicInfo info)
         {
             var ids = info.PublishTransportIds;
             if (ids != null)
             {
-                for (var index = 0;
-                     index < ids.Count;
-                     index++)
+                for (var index = 0; index < ids.Count; index++)
                 {
                     if (string.Equals(
                             ids[index],
@@ -36,68 +35,35 @@ namespace Terun.Core.Unity
                 return false;
             }
 
-            var manager = _manager;
             if (manager == null)
                 return false;
 
-            var active =
-                manager.ActiveTerunPublishSessionPolicy;
-            var inherited =
-                active != null && active.SessionActive
-                    ? active.PublishTransportIds
-                    : manager
-                        .ConfiguredTerunPublishTransportIds;
-            for (var index = 0;
-                 index < inherited.Count;
-                 index++)
+            var active = manager.ActiveTerunPublishSessionPolicy;
+            var inherited = active != null && active.SessionActive
+                ? active.PublishTransportIds
+                : manager.ConfiguredTerunPublishTransportIds;
+            for (var index = 0; index < inherited.Count; index++)
             {
-                if (inherited[index]
-                    == FoxgloveWebSocketTransport.TransportId)
-                {
+                if (inherited[index] == FoxgloveWebSocketTransport.TransportId)
                     return true;
-                }
             }
 
             return false;
         }
 
-        private bool HasSelectedPublishProviders(
-            FoxgloveLogTopicInfo info)
-        {
-            var ids = info.PublishTransportIds;
-            if (ids != null)
-                return ids.Count > 0;
-
-            var manager = _manager;
-            if (manager == null)
-                return false;
-            var active =
-                manager.ActiveTerunPublishSessionPolicy;
-            return active != null && active.SessionActive
-                ? active.PublishTransportIds.Count > 0
-                : manager
-                    .ConfiguredTerunPublishTransportIds
-                    .Count > 0;
-        }
-
-        private TerunEncoding ResolveWebSocketEncoding(
+        private static TerunEncoding ResolveWebSocketEncoding(
+            FoxgloveManager manager,
             FoxgloveLogTopicInfo info)
         {
             if (info.HasExplicitEncoding)
             {
-                return TerunEncodingResolver
-                    .ValidateProfileDefault(
-                        info.DeclaredEncoding);
+                return TerunEncodingResolver.ValidateProfileDefault(
+                    info.DeclaredEncoding);
             }
 
-            return _manager != null
-                ? _manager.ActiveTerunPublishEncoding
+            return manager != null
+                ? manager.ActiveTerunPublishEncoding
                 : TerunEncoding.Protobuf;
         }
-
-        private TerunEncoding ResolveAdditiveSinkEncoding(
-            FoxgloveLogTopicInfo info)
-            => ResolveWebSocketEncoding(info);
-
     }
 }

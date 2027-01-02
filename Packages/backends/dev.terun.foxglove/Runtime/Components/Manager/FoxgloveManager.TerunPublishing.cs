@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // Module: Runtime/Components/Manager
-// Purpose: Directional Provider-neutral Terun publish policy.
+// Purpose: Directional Provider-neutral Terun publish policy delegated to TerunTransportSessionController.
 
 using System;
 using UnityEngine;
@@ -16,16 +16,16 @@ namespace Terun.Foxglove.Unity
         private TerunEncoding _defaultTerunPublishEncoding =
             TerunEncoding.Protobuf;
 
-        private readonly TerunPublishSessionState
-            _terunPublishSessionState =
-                new TerunPublishSessionState();
-
         public TerunPublishSessionPolicy
             ActiveTerunPublishSessionPolicy =>
-                _terunPublishSessionState.Current;
+                _terunSessionController.ActivePublishSessionPolicy;
 
         public event Action<TerunPublishSessionPolicy>
-            TerunPublishSessionChanged;
+            TerunPublishSessionChanged
+        {
+            add => _terunSessionController.PublishSessionChanged += value;
+            remove => _terunSessionController.PublishSessionChanged -= value;
+        }
 
         public TerunEncoding DefaultTerunPublishEncoding
         {
@@ -54,59 +54,16 @@ namespace Terun.Foxglove.Unity
 
         internal void BeginTerunPublishSessionIfNeeded()
         {
-            if (_terunPublishSessionState.Current
-                .SessionActive)
-            {
-                return;
-            }
-
-            var policy =
-                _terunPublishSessionState.BeginIfNeeded(
-                    ConfiguredTerunPublishTransportIds,
-                    DefaultTerunPublishEncoding,
-                    DefaultPublishRateHz,
-                    TerunDeliveryPolicy
-                        .ProviderDefault);
-            NotifyTerunPublishSessionChanged(policy);
+            _terunSessionController.BeginPublishSessionIfNeeded(
+                ConfiguredTerunPublishTransportIds,
+                DefaultTerunPublishEncoding,
+                DefaultPublishRateHz,
+                TerunDeliveryPolicy.ProviderDefault);
         }
 
         internal void EndTerunPublishSession()
         {
-            try
-            {
-                if (_terunPublishSessionState.Current
-                    .SessionActive)
-                {
-                    NotifyTerunPublishSessionChanged(
-                        _terunPublishSessionState.End());
-                }
-            }
-            finally
-            {
-                EndTerunTransportSession();
-            }
-        }
-
-        private void NotifyTerunPublishSessionChanged(
-            TerunPublishSessionPolicy policy)
-        {
-            var handlers =
-                TerunPublishSessionChanged;
-            if (handlers == null)
-                return;
-            foreach (var subscriber in
-                     handlers.GetInvocationList())
-            {
-                try
-                {
-                    ((Action<TerunPublishSessionPolicy>)
-                        subscriber)(policy);
-                }
-                catch (Exception exception)
-                {
-                    Debug.LogException(exception);
-                }
-            }
+            _terunSessionController.EndPublishSession(endTransportSession: true);
         }
     }
 }

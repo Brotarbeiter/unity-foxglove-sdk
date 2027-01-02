@@ -16,12 +16,13 @@ namespace Terun.Core
 
         public void SetSession(
             TerunTransportSessionSnapshot session,
-            IReadOnlyList<TerunTransportId> inherited = null)
+            IReadOnlyList<TerunTransportId> inherited = null,
+            bool updateSnapshotInherited = true)
         {
             _channelSequences.Clear();
             _session = session;
             _inherited = inherited ?? session?.PublishTransportIds;
-            if (session != null)
+            if (session != null && updateSnapshotInherited)
                 session.InheritedPublishIds = _inherited;
         }
 

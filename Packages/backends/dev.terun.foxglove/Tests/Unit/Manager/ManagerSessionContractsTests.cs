@@ -125,14 +125,15 @@ namespace Unity.FoxgloveSDK.UnitTests.Manager
                     && call.Expression.ToString() == createRuntime.Identifier.ValueText);
 
             var managerProviders = ParseCSharp("Packages/backends/dev.terun.foxglove/Runtime/Components/Manager/FoxgloveManager.TerunTransportProviders.cs");
+            var sessionController = ParseCSharp("Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportSessionController.cs");
             var configure = GetMethod(managerProviders, "ConfigureTerunTransports");
             var configureTrivia = string.Concat(configure.GetLeadingTrivia().Select(t => t.ToString()));
             Assert.Contains("Active snapshots are", configureTrivia, StringComparison.Ordinal);
             Assert.Contains("immutable and are not recaptured.", configureTrivia, StringComparison.Ordinal);
-            Assert.Contains(managerProviders.DescendantNodes().OfType<FieldDeclarationSyntax>(),
+            Assert.Contains(sessionController.DescendantNodes().OfType<FieldDeclarationSyntax>(),
                 f => f.Modifiers.Any(SyntaxKind.PrivateKeyword)
                     && f.Declaration.Type.ToString() == "TerunTransportSessionSnapshot"
-                    && f.Declaration.Variables.Any(v => v.Identifier.ValueText == "_activeTerunTransportSession"));
+                    && f.Declaration.Variables.Any(v => v.Identifier.ValueText == "_activeTransportSession"));
             var providerIdentifiers = new HashSet<string>(
                 managerProviders.DescendantTokens()
                     .Where(t => t.IsKind(SyntaxKind.IdentifierToken))

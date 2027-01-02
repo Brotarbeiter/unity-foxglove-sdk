@@ -32,17 +32,15 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             Assert.Contains(
                 trigger.DescendantNodes().OfType<ReturnStatementSyntax>(),
                 r => r.Expression is InvocationExpressionSyntax inv
-                    && inv.Expression.ToString() == "instance.TryPublish"
-                    && inv.ArgumentList.Arguments.Count == 3
-                    && inv.ArgumentList.Arguments[0].Expression.ToString() == "source"
-                    && inv.ArgumentList.Arguments[1].Expression.ToString() == "topicIndex"
-                    && inv.ArgumentList.Arguments[2].NameColon?.Name.Identifier.ValueText == "explicitTrigger"
-                    && inv.ArgumentList.Arguments[2].Expression.IsKind(SyntaxKind.TrueLiteralExpression));
+                    && inv.Expression.ToString() == "instance._publishLoop.Trigger"
+                    && inv.ArgumentList.Arguments.Count == 4
+                    && inv.ArgumentList.Arguments[1].Expression.ToString() == "source"
+                    && inv.ArgumentList.Arguments[2].Expression.ToString() == "topicIndex");
 
             var publishing = Parse(
-                "Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/FoxgloveLogHub/FoxgloveLogHub.Publishing.cs");
+                "Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/TerunPublishLoop.cs");
             var tryPublish = publishing.DescendantNodes().OfType<MethodDeclarationSyntax>()
-                .Single(m => m.Identifier.ValueText == "TryPublish");
+                .Single(m => m.Identifier.ValueText == "TryPublishEntry");
             Assert.Contains(
                 tryPublish.DescendantNodes().OfType<BinaryExpressionSyntax>(),
                 b => b.IsKind(SyntaxKind.LessThanExpression)
@@ -52,7 +50,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                 tryPublish.DescendantNodes().OfType<BinaryExpressionSyntax>(),
                 b => b.IsKind(SyntaxKind.GreaterThanOrEqualExpression)
                     && b.Left.ToString() == "topicIndex"
-                    && b.Right.ToString() == "state.Topics.Length");
+                    && b.Right.ToString() == "entry.Topics.Length");
             Assert.Contains(
                 tryPublish.DescendantNodes().OfType<InvocationExpressionSyntax>(),
                 i => i.Expression.ToString() == "capture.FoxgloveLog_BeginCapture");

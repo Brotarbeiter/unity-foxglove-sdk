@@ -104,7 +104,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                 Assert.True(sources.Contains(source));
 
                 hub.SetHubIterating(false);
-                hub.InvokeHubMethod("ApplyDeferred");
+                hub.ApplyDeferred();
                 Assert.False(sources.Contains(source));
             });
 
@@ -152,6 +152,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                 typeof(FoxgloveLogHub).GetField("_instance", BindingFlags.Static | BindingFlags.NonPublic);
 
             private readonly FoxgloveLogHub _hub = new FoxgloveLogHub();
+            private readonly FoxgloveManager _manager;
             private int _nextSource;
 
             internal SchedulingHubHarness(float defaultRateHz)
@@ -173,12 +174,16 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                         subscribeTransport: null,
                         allSessions: Array.Empty<ITerunTransportSession>())
                 };
+                _manager = manager;
                 SetHubField("_manager", manager);
                 SetHubField("_enableFallbackSceneScan", false);
                 InstanceField.SetValue(null, _hub);
             }
 
-            internal IDictionary RegisteredHubSources => (IDictionary)HubField("_sources").GetValue(_hub);
+            internal IDictionary RegisteredHubSources =>
+                (IDictionary)typeof(TerunPublishLoop)
+                    .GetField("_entriesBySource", InstanceFlags)
+                    .GetValue(_hub.PublishLoop);
 
             internal CountingSource CreateCountingSource(TerunPolicy policy, float hz, bool hasExplicitHz)
                 => new CountingSource(_nextSource++, policy, hz, hasExplicitHz);
@@ -202,7 +207,13 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                 }
             }
 
-            internal void SetHubIterating(bool value) => SetHubField("_iterating", value);
+            internal void SetHubIterating(bool value)
+                => typeof(TerunPublishLoop)
+                    .GetField("_iterating", InstanceFlags)
+                    .SetValue(_hub.PublishLoop, value);
+
+            internal void ApplyDeferred()
+                => _hub.PublishLoop.ApplyDeferred(_manager);
 
             internal object InvokeHubMethod(string method, params object[] arguments)
             {

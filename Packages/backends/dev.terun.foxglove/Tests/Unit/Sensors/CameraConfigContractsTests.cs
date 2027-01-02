@@ -248,7 +248,7 @@ namespace Unity.FoxgloveSDK.UnitTests.Sensors
             B1cHotAssertNoInterpolatedPrefix(fallbackMethods, "fallback:");
             B1cHotAssertNoInterpolatedPrefix(mismatchMethods, "mismatch:");
 
-            var hubRoots = B1cHotParseAcrossProfiles(LogHubPath);
+            var hubRoots = B1cHotParseAcrossProfiles("Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/TerunPublishLoop.cs");
             var scheduledMethods = B1cHotFindMethods(hubRoots, "TryPublishScheduled");
             Assert.NotEmpty(scheduledMethods);
             RoslynNegativeContractAssert.AssertNoInvocation(scheduledMethods, "FoxgloveLog_GetTopic",

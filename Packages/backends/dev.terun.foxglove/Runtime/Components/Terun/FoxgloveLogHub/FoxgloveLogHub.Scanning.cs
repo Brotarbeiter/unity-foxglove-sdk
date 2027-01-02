@@ -2,10 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // Module: Runtime/Components/Terun
-// Purpose: Provider-neutral runtime scheduler for generated Terun sources.
+// Purpose: Unity scene fallback scan, pending drain, and sink fault handler for FoxgloveLogHub.
 
-using System;
-using System.Collections.Generic;
 using Terun.Foxglove.Unity;
 using UnityEngine;
 
@@ -13,59 +11,15 @@ namespace Terun.Core.Unity
 {
     public sealed partial class FoxgloveLogHub : MonoBehaviour
     {
-        private void RemoveSourceNow(
-            IFoxgloveLogSource source)
-        {
-            if (source == null
-                || !_sources.TryGetValue(
-                    source,
-                    out var state))
-            {
-                return;
-            }
-
-            _sources.Remove(source);
-            ReleaseSourceContracts(state);
-        }
-
-        private void ReleaseSourceContracts(SourceState state)
-        {
-            for (var index = 0;
-                 index < state.Contracts.Length;
-                 index++)
-            {
-                if (!state.Accepted[index]
-                    || state.Contracts[index] == null)
-                {
-                    continue;
-                }
-
-                state.Accepted[index] = false;
-                var contract =
-                    state.Contracts[index];
-                _topicBus.Unregister(
-                    contract.Topic,
-                    state.Origin);
-                if (contract.Visibility
-                    == TerunTopicVisibility.Exported)
-                {
-                    _sinkRouter.Unregister(
-                        contract.Topic);
-                }
-            }
-        }
-
         private int Scan()
         {
             var added = 0;
-            var behaviours =
-                FindObjectsByType<MonoBehaviour>(
-                    FindObjectsInactive.Exclude,
-                    FindObjectsSortMode.None);
+            var behaviours = FindObjectsByType<MonoBehaviour>(
+                FindObjectsInactive.Exclude,
+                FindObjectsSortMode.None);
             foreach (var behaviour in behaviours)
             {
-                if (behaviour
-                        is IFoxgloveLogSource source
+                if (behaviour is IFoxgloveLogSource source
                     && AddSourceNow(source))
                 {
                     added++;
@@ -92,110 +46,10 @@ namespace Terun.Core.Unity
             }
         }
 
-        private static TerunTopicContract FallbackContract(
-            FoxgloveLogTopicInfo info)
-            => new TerunTopicContract(
-                info.Topic,
-                string.Empty,
-                info.HasExplicitEncoding
-                    ? TerunEncodingResolver
-                        .ToProtocolEncoding(
-                            info.DeclaredEncoding)
-                    : "json",
-                string.Empty,
-                string.Empty,
-                TerunTopicVisibility.Exported,
-                TerunTopicWriterPolicy.SingleWriter);
-
-        private static string SourceOrigin(
-            IFoxgloveLogSource source)
-        {
-            var type = source.GetType();
-            var instance = source is UnityEngine.Object value
-                ? value.GetInstanceID()
-                : source.GetHashCode();
-            return (type.FullName ?? type.Name)
-                   + ":"
-                   + instance;
-        }
-
-        private void WarnOnce(
-            IFoxgloveLogSource source,
-            int topicIndex,
-            Exception exception)
-        {
-            var sourceType = source?.GetType().FullName ?? "unknown";
-            var exceptionType = exception?.GetType().FullName ?? typeof(Exception).FullName;
-            var key = sourceType + "|" + topicIndex + "|" + exceptionType;
-            var message = key + "|" + (exception?.Message ?? string.Empty);
-            WarnOnce(key, message);
-        }
-
-        private void WarnOnce(string message)
-            => WarnOnce(message, message);
-
-        private void WarnOnce(string key, string message)
-        {
-            if (string.IsNullOrWhiteSpace(key))
-            {
-                return;
-            }
-
-            lock (_reportedFailures)
-            {
-                if (!_reportedFailures.Add(key))
-                    return;
-
-                _reportedFailureOrder.Enqueue(key);
-                if (_reportedFailureOrder.Count > MaximumReportedFailures)
-                    _reportedFailures.Remove(_reportedFailureOrder.Dequeue());
-            }
-
-            Debug.LogWarning("[Terun] " + message);
-        }
-
-        private static void OnSinkFaulted(
-            TerunTopicSinkFault fault)
+        private static void OnSinkFaulted(TerunTopicSinkFault fault)
         {
             if (fault?.Exception != null)
                 Debug.LogException(fault.Exception);
-        }
-
-        private sealed class SourceState
-        {
-            internal SourceState(
-                FoxgloveLogTopicInfo[] topics,
-                FixedRatePublishState[] timers,
-                bool[] accepted,
-                TerunTopicContract[] contracts,
-                string origin)
-            {
-                Topics = topics;
-                Timers = timers;
-                Accepted = accepted;
-                Contracts = contracts;
-                Origin = origin;
-            }
-
-            internal FoxgloveLogTopicInfo[] Topics { get; }
-            internal FixedRatePublishState[] Timers { get; }
-            internal bool[] Accepted { get; }
-            internal TerunTopicContract[] Contracts { get; }
-            internal string Origin { get; }
-        }
-
-        private readonly struct DeferredTrigger
-        {
-            internal DeferredTrigger(
-                IFoxgloveLogSource source,
-                int topicIndex)
-            {
-                Source = source;
-                TopicIndex = topicIndex;
-            }
-
-            internal IFoxgloveLogSource Source { get; }
-            internal int TopicIndex { get; }
         }
     }
 }

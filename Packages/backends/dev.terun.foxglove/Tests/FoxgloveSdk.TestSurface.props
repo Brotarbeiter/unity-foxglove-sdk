@@ -25,8 +25,12 @@
     <Compile Include="$(MSBuildThisFileDirectory)../Runtime/Components/Terun/FoxgloveGeneratedSchemaRegistry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../Runtime/Components/Terun/ITerun*.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../Runtime/Components/Terun/Transport/*.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)../Runtime/Components/Terun/FoxgloveLogHub/*.cs" Condition="'$(IncludeRos2ForUnityAdapter)' == 'true' or '$(IncludeRos2ForUnityNative)' == 'true'" />
-    <Compile Include="$(MSBuildThisFileDirectory)../Runtime/Components/Terun/IFoxgloveLogConditionSource.cs" Condition="'$(IncludeRos2ForUnityAdapter)' == 'true' or '$(IncludeRos2ForUnityNative)' == 'true'" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Runtime/Components/Terun/FoxgloveLogHub/TerunLogCoreContracts.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Runtime/Components/Terun/IFoxgloveLogConditionSource.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Runtime/Components/Manager/TerunTransportCoordinator.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Runtime/Components/Terun/FoxgloveLogHub/*.cs"
+             Exclude="$(MSBuildThisFileDirectory)../Runtime/Components/Terun/FoxgloveLogHub/TerunLogCoreContracts.cs"
+             Condition="'$(IncludeRos2ForUnityAdapter)' == 'true' or '$(IncludeRos2ForUnityNative)' == 'true'" />
     <Compile Include="$(MSBuildThisFileDirectory)../Runtime/Components/TerunService/FoxgloveGeneratedServiceDescriptor.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../Runtime/Components/TerunService/IFoxgloveServiceSource.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../Runtime/Components/TerunService/FoxgloveLocalServiceCall.cs" />

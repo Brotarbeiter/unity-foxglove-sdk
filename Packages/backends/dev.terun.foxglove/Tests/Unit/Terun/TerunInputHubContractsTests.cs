@@ -90,8 +90,8 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                 .Single(f => f.Declaration.Variables.Any(v => v.Identifier.ValueText == "_registrationSnapshots"));
             Assert.Equal("Dictionary<string, Registration[]>", snapField.Declaration.Type.ToString());
 
-            var providerRoot = Parse("Packages/backends/dev.terun.foxglove/Runtime/Components/Manager/FoxgloveManager.TerunTransportProviders.cs");
-            var resolveSchema = SingleMethod(providerRoot, "TryResolveTransportSchema");
+            var controllerRoot = Parse("Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/Transport/TerunTransportSessionController.cs");
+            var resolveSchema = SingleMethod(controllerRoot, "TryResolveTransportSchema");
             Assert.True(resolveSchema.DescendantNodes().OfType<TryStatementSyntax>().Any(ts =>
                 ts.Block.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(inv =>
                     inv.Expression.ToString() == "string.IsNullOrWhiteSpace"

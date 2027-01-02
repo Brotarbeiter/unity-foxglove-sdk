@@ -86,7 +86,8 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
             Assert.True(drainLock.Span.End < drainLoop!.SpanStart,
                 "DrainPending must release PendingGate before calling QueueAdd.");
 
-            var sourceStateProps = trees.SelectMany(t => t.DescendantNodes().OfType<PropertyDeclarationSyntax>()).ToList();
+            var publishLoop = ParseCSharpWithDecomposed("Packages/backends/dev.terun.foxglove/Runtime/Components/Terun/TerunPublishLoop.cs");
+            var sourceStateProps = publishLoop.SelectMany(t => t.DescendantNodes().OfType<PropertyDeclarationSyntax>()).ToList();
             Assert.Contains(sourceStateProps, p => p.Identifier.ValueText == "Topics"
                 && p.Type.ToString() == "FoxgloveLogTopicInfo[]"
                 && p.AccessorList != null
@@ -98,19 +99,18 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                 && p.AccessorList.Accessors.Count == 1
                 && p.AccessorList.Accessors[0].IsKind(SyntaxKind.GetAccessorDeclaration));
 
-            var addSource = FindMethod_S28(trees, "AddSourceNow");
+            var addSource = FindMethod_S28(publishLoop, "AddSourceNow");
             Assert.Contains(addSource.DescendantNodes().OfType<AssignmentExpressionSyntax>(),
                 a => a.Left.ToString() == "topics[index]" && a.Right.ToString() == "info");
 
-            var hubUpdate = FindMethod_S28(trees, "Update");
-            Assert.Contains(hubUpdate.DescendantNodes().OfType<InvocationExpressionSyntax>(),
+            var loopTick = FindMethod_S28(publishLoop, "Tick");
+            Assert.Contains(loopTick.DescendantNodes().OfType<InvocationExpressionSyntax>(),
                 inv => inv.Expression.ToString() == "TryPublishScheduled"
-                    && inv.ArgumentList.Arguments.Count == 4
-                    && inv.ArgumentList.Arguments[2].Expression.ToString() == "state.Topics[index]"
-                    && inv.ArgumentList.Arguments[3].RefKindKeyword.IsKind(SyntaxKind.RefKeyword)
-                    && inv.ArgumentList.Arguments[3].Expression.ToString() == "state.Timers[index]");
+                    && inv.ArgumentList.Arguments.Count == 6
+                    && inv.ArgumentList.Arguments[1].Expression.ToString() == "entry"
+                    && inv.ArgumentList.Arguments[2].Expression.ToString() == "topicIndex");
 
-            var tryPublish = FindMethod_S28(trees, "TryPublishScheduled");
+            var tryPublish = FindMethod_S28(publishLoop, "TryPublishScheduled");
             Assert.DoesNotContain(tryPublish.DescendantNodes().OfType<InvocationExpressionSyntax>(),
                 inv => (inv.Expression is MemberAccessExpressionSyntax ma && ma.Name.Identifier.ValueText == "FoxgloveLog_GetTopic")
                     || (inv.Expression is IdentifierNameSyntax id && id.Identifier.ValueText == "FoxgloveLog_GetTopic"));
@@ -121,9 +121,9 @@ namespace Unity.FoxgloveSDK.UnitTests.Terun
                     && ma.Expression.ToString() == "FixedRatePublishScheduler"
                     && ma.Name.Identifier.ValueText == "ShouldPublish");
             Assert.Contains(tryPublish.DescendantNodes().OfType<AssignmentExpressionSyntax>(),
-                a => a.Left.ToString() == "timer" && a.Right.ToString() == "default");
+                a => a.Left.ToString() == "entry.Timers[topicIndex]" && a.Right.ToString() == "default");
             Assert.Contains(tryPublish.DescendantNodes().OfType<InvocationExpressionSyntax>(),
-                inv => inv.Expression.ToString() == "TryPublish");
+                inv => inv.Expression.ToString() == "TryPublishEntry");
 
         }
 

@@ -10,7 +10,6 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using Terun;
-using Terun.Foxglove;
 
 namespace Terun.Core
 {
@@ -76,10 +75,22 @@ namespace Terun.Core
             TerunTransportSelection inherited,
             TerunEncoding publishDefaultEncoding,
             TerunEncoding subscribeDefaultEncoding)
+            => Resolve(
+                inherited,
+                publishDefaultEncoding,
+                subscribeDefaultEncoding,
+                TerunDefaultTransportRegistry.Shared);
+
+        public TerunResolvedTransportTopology Resolve(
+            TerunTransportSelection inherited,
+            TerunEncoding publishDefaultEncoding,
+            TerunEncoding subscribeDefaultEncoding,
+            TerunDefaultTransportRegistry defaultTransports)
         {
             if (inherited == null)
                 throw new ArgumentNullException(nameof(inherited));
 
+            var registry = defaultTransports ?? TerunDefaultTransportRegistry.Shared;
             var publishes = Mode == TerunFlow.Publish
                             || Mode == TerunFlow.PublishAndSubscribe;
             var subscribes = Mode == TerunFlow.Subscribe
@@ -101,22 +112,23 @@ namespace Terun.Core
                         "A subscribe direction requires exactly one transport ID.");
             }
 
-            var foxglovePublish = publishIds.Any(
-                id => id == FoxgloveWebSocketTransport.TransportId);
-            var foxgloveSubscribe =
-                subscribeId == FoxgloveWebSocketTransport.TransportId;
-            if (Encoding.HasValue && !foxglovePublish && !foxgloveSubscribe)
+            var encodingPublish = publishIds.Any(
+                id => registry.SupportsTerunEncoding(id));
+            var encodingSubscribe =
+                subscribeId.HasValue
+                && registry.SupportsTerunEncoding(subscribeId.Value);
+            if (Encoding.HasValue && !encodingPublish && !encodingSubscribe)
             {
                 throw new InvalidOperationException(
-                    "Terun Encoding requires an effective Foxglove WebSocket direction.");
+                    "Terun Encoding requires an effective encoding-capable transport direction.");
             }
 
-            var publishEncoding = foxglovePublish
+            var publishEncoding = encodingPublish
                 ? Encoding
                   ?? TerunEncodingResolver.ValidateProfileDefault(
                       publishDefaultEncoding)
                 : (TerunEncoding)0;
-            var subscribeEncoding = foxgloveSubscribe
+            var subscribeEncoding = encodingSubscribe
                 ? Encoding
                   ?? TerunEncodingResolver.ValidateProfileDefault(
                       subscribeDefaultEncoding)
